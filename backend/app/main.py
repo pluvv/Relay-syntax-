@@ -1,0 +1,50 @@
+from uuid import UUID
+from fastapi import FastAPI, HTTPException
+from .domain import Report, ReportCreate, StatusChange, validate_transition
+from .store import Store
+
+app = FastAPI(title="RELAY API", version="0.1.0", description="Evidence-led operational reporting prototype")
+store = Store()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "relay-api"}
+
+
+@app.post("/api/reports", response_model=Report, status_code=201)
+def submit_report(payload: ReportCreate):
+    return store.create_report(payload)
+
+
+@app.get("/api/reports", response_model=list[Report])
+def list_reports():
+    return store.list_reports()
+
+
+@app.get("/api/reports/{report_id}", response_model=Report)
+def get_report(report_id: UUID):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report
+
+
+@app.get("/api/reports/{report_id}/audit")
+def get_audit(report_id: UUID):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.audit_for(report_id)
+
+
+@app.post("/api/reports/{report_id}/status", response_model=Report)
+def update_status(report_id: UUID, payload: StatusChange):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    try:
+        validate_transition(report.status, payload.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    # Demo actor only: staff authentication and role checks are release blockers.
+    return store.change_status(report, payload.status, payload.note, actor="demo-operator")
