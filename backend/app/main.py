@@ -1,9 +1,18 @@
 from uuid import UUID
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from .domain import Report, ReportCreate, StatusChange, validate_transition
+from .matching import suggest_related
 from .store import Store
 
 app = FastAPI(title="RELAY API", version="0.1.0", description="Evidence-led operational reporting prototype")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 store = Store()
 
 
@@ -28,6 +37,20 @@ def get_report(report_id: UUID):
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
+
+
+@app.get("/api/reports/{report_id}/related")
+def related_reports(report_id: UUID):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    candidates = suggest_related(report, store.list_reports())
+    return {
+        "source_report_id": str(report.id),
+        "method": "lexical-jaccard-v1",
+        "notice": "Suggestions indicate textual similarity, not a verified shared cause.",
+        "suggestions": [item.__dict__ for item in candidates],
+    }
 
 
 @app.get("/api/reports/{report_id}/audit")
