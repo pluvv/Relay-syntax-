@@ -11,7 +11,7 @@ const demo: Report[] = [
   { id: 'demo-02', title: 'Ceiling stain outside seminar room', description: 'New discolouration reported after rainfall.', category: 'Facilities', location_label: 'North block · Level 2', status: 'received', created_at: new Date(Date.now()-3600000).toISOString() },
   { id: 'demo-03', title: 'Library access door not closing', description: 'Door remains ajar after use.', category: 'Accessibility', location_label: 'Central library · Ground', status: 'in_progress', created_at: new Date(Date.now()-7200000).toISOString() },
 ]
-const label = (s: string) => s.replaceAll('_', ' ')
+const label = (s: string) => s.replace(/_/g, ' ')
 const time = (s: string) => new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }).format(new Date(s))
 
 export default function App() {
