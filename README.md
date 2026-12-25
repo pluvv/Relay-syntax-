@@ -6,48 +6,69 @@ RELAY turns scattered operational reports into connected, evidence-backed work. 
 
 > From isolated reports to coordinated action.
 
+## What makes RELAY different
+
+A conventional ticketing queue treats every report separately. RELAY keeps each original report intact while suggesting possible relationships, showing the reasons behind those suggestions, and giving people a workflow to investigate, coordinate, and verify. A suggested connection is a lead—not proof of a common cause.
+
+## Current build
+
+This is an active hackathon prototype. The repository currently contains:
+
+- FastAPI backend with SQLite local persistence.
+- Report intake, listing, detail, status transitions, and audit history.
+- A transparent lexical similarity baseline for related-report suggestions.
+- React + TypeScript operations interface with report intake and review.
+- Product, architecture, security, and staged roadmap documents.
+
+Not yet implemented: authentication/roles, robust evidence uploads, investigations and work orders, resolution verification, real maps, production deployment, and a measured AI benchmark suite. Do not use this prototype for emergency response or unattended operations.
+
+## Run locally
+
+### API (PowerShell)
+
+    cd backend
+    py -m venv .venv
+    .\\.venv\\Scripts\\Activate.ps1
+    python -m pip install -r requirements.txt
+    $env:RELAY_DB_PATH = "$PWD\\relay-dev.sqlite3"
+    python -m uvicorn app.main:app --reload
+
+API: http://127.0.0.1:8000 · Docs: http://127.0.0.1:8000/docs
+
+### Web (second PowerShell window)
+
+    cd web
+    npm install
+    npm run dev
+
+Open the local URL printed by Vite (normally http://localhost:5173). The UI uses clearly labelled sample records if the API is offline. Report submission requires the API.
+
+### Tests
+
+    cd backend
+    python -m pytest -q
+
+### Production build check
+
+    cd web
+    npm run build
+
 ## Product principles
 
-- **Evidence before certainty.** Distinguish submitted reports, verified observations, and machine-generated hypotheses.
-- **Preserve the source.** Similarity never silently merges or deletes reports.
-- **Human authority.** AI may recommend; authorised people approve consequential actions.
-- **Resolution is a claim to verify.** A status change alone is not proof that a problem is fixed.
-- **Useful before impressive.** Every shipped capability needs a reproducible test.
+- Evidence before certainty.
+- Preserve original reports; never silently merge duplicates.
+- Human approval for consequential actions.
+- Resolution requires credible verification.
+- No major feature is complete without reproducible tests.
 
-## First deployment: campus operations
+## Repository guide
 
-The first domain is facilities and campus operations: leaks, lighting, accessibility barriers, damaged equipment, sanitation, and other place-based issues. The data model is designed to expand later, but the first release stays focused.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Product brief](docs/PRODUCT.md)
+- [Security baseline](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [API setup](backend/README.md)
 
-## Status
+## Competition integrity
 
-Early development. This repository is the active Syntax Hacks build. Features are marked implemented only after their code and tests exist. No live campus deployment, external integrations, or production readiness is claimed.
-
-## Planned first slice
-
-1. Submit a report with location, category, description, and optional evidence metadata.
-2. Review reports in an operations workspace.
-3. Find possible duplicates and related reports without losing their individual histories.
-4. Create an investigation with explicit hypotheses and supporting report references.
-5. Assign and track work.
-6. record resolution evidence and request verification.
-7. Inspect an audit trail.
-
-## Engineering
-
-- API: Python / FastAPI
-- Persistence: SQLAlchemy with SQLite for local development; PostgreSQL-compatible design
-- Web: React + TypeScript
-- Tests: pytest, with browser tests added alongside the UI
-- Maps: OpenStreetMap-compatible data; no proprietary map key required for the initial build
-
-## Repository map
-
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [PRODUCT.md](docs/PRODUCT.md), [SECURITY.md](docs/SECURITY.md), and [ROADMAP.md](docs/ROADMAP.md).
-
-## Local setup
-
-The initial API and domain model are being built first. Follow the setup instructions in [CONTRIBUTING.md](CONTRIBUTING.md) as the runnable application lands.
-
-## Honest project status
-
-This is a hackathon-stage prototype under active construction. Do not use it for emergency dispatch, life-safety decisions, or unattended operational control. Demo data must be labelled as demo data. Real deployment requires security, privacy, accessibility, and operational review.
+The project is being developed for Syntax Hacks during its build window. Keep the commit history intact and document meaningful new work for any later event with different submission rules.
