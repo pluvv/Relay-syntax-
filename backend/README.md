@@ -13,6 +13,14 @@ Python 3.11+ recommended.
 
 Open http://127.0.0.1:8000/docs for the API reference.
 
+## Demo data
+
+In a separate PowerShell window, with the same RELAY_DB_PATH environment variable:
+
+    python -m scripts.seed_demo
+
+The script only seeds an empty database and labels every sample as synthetic.
+
 ## Tests
 
     python -m pytest -q
