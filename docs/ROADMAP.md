@@ -3,13 +3,13 @@
 ## Milestone 0 — foundation
 - [x] Product direction and trust principles documented
 - [x] Initial repository structure and development conventions
-- [ ] Runnable API and database
-- [ ] Domain and API tests
+- [x] Runnable API and SQLite database
+- [x] Domain and API tests (passing in GitHub Actions)
 
 ## Milestone 1 — credible core
-- [ ] Report submission and staff listing
-- [ ] Status transitions with audit events
-- [ ] Similarity suggestions with explanation
+- [x] Report submission and listing (staff authentication still pending)
+- [x] Status transitions with audit events (demo operator only)
+- [x] Lexical similarity suggestions with explanation (baseline only)
 - [ ] Human-reviewed relationships
 - [ ] Work assignment
 - [ ] Resolution evidence and verification
