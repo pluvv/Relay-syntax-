@@ -1,0 +1,23 @@
+from uuid import uuid4
+from app.domain import Report
+from app.matching import suggest_related
+
+
+def make_report(title, description, category="facilities", location="North block"):
+    return Report(id=uuid4(), title=title, description=description, category=category, location_label=location)
+
+
+def test_related_reports_include_explanations():
+    source = make_report("Water near stairwell", "Water is leaking near the north stairwell landing.")
+    candidate = make_report("Wet floor by stairs", "Water has collected beside the stairwell.")
+    result = suggest_related(source, [candidate])
+    assert len(result) == 1
+    assert result[0].report_id == str(candidate.id)
+    assert result[0].score > 0
+    assert result[0].reasons
+
+
+def test_unrelated_report_not_suggested():
+    source = make_report("Water near stairwell", "Water is leaking near the north stairwell landing.")
+    candidate = make_report("Library projector", "Projector remote is missing in lecture room.", "equipment", "South block")
+    assert suggest_related(source, [candidate]) == []
