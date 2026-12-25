@@ -84,9 +84,9 @@ export default function App() {
     <aside className="rail">
       <div className="mark">R<span>.</span></div>
       <div className="rail-rule" />
-      <button className="rail-icon active" aria-label="Operations"><Command size={18}/></button>
-      <button className="rail-icon" aria-label="Activity"><Activity size={18}/></button>
-      <button className="rail-icon" aria-label="Intelligence map"><Crosshair size={18}/></button>
+      <div className="rail-icon active" aria-hidden="true"><Command size={18}/></div>
+      <div className="rail-icon" aria-hidden="true"><Activity size={18}/></div>
+      <div className="rail-icon" aria-hidden="true"><Crosshair size={18}/></div>
       <div className="rail-bottom"><span className="avatar">OP</span></div>
     </aside>
     <main className="main">
