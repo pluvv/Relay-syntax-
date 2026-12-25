@@ -1,0 +1,51 @@
+import os
+import sqlite3
+from pathlib import Path
+from uuid import UUID
+from .domain import AuditEvent, Report, ReportCreate, ReportStatus, utc_now
+
+
+class Store:
+    def __init__(self, path: str | Path | None = None):
+        self.path = Path(path or os.getenv("RELAY_DB_PATH", "relay-local.sqlite3"))
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+
+    def _connect(self):
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        return db
+
+    def create_report(self, data: ReportCreate) -> Report:
+        report = Report(**data.model_dump())
+        event = AuditEvent(report_id=report.id, event_type="report.created", actor="public-intake", detail="Report submitted")
+        with self._connect() as db:
+            db.execute("INSERT INTO reports VALUES (?, ?)", (str(report.id), report.model_dump_json()))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)", (str(event.id), str(report.id), event.model_dump_json()))
+        return report
+
+    def list_reports(self) -> list[Report]:
+        with self._connect() as db:
+            rows = db.execute("SELECT payload FROM reports ORDER BY rowid DESC").fetchall()
+        return [Report.model_validate_json(row["payload"]) for row in rows]
+
+    def get_report(self, report_id: UUID) -> Report | None:
+        with self._connect() as db:
+            row = db.execute("SELECT payload FROM reports WHERE id = ?", (str(report_id),)).fetchone()
+        return Report.model_validate_json(row["payload"]) if row else None
+
+    def change_status(self, report: Report, status: ReportStatus, note: str, actor: str) -> Report:
+        updated = report.model_copy(update={"status": status, "updated_at": utc_now()})
+        event = AuditEvent(report_id=report.id, event_type="report.status_changed", actor=actor,
+                           detail=f"{report.status.value} -> {status.value}: {note}")
+        with self._connect() as db:
+            db.execute("UPDATE reports SET payload = ? WHERE id = ?", (updated.model_dump_json(), str(report.id)))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)", (str(event.id), str(report.id), event.model_dump_json()))
+        return updated
+
+    def audit_for(self, report_id: UUID) -> list[AuditEvent]:
+        with self._connect() as db:
+            rows = db.execute("SELECT payload FROM audit_events WHERE report_id = ? ORDER BY rowid", (str(report_id),)).fetchall()
+        return [AuditEvent.model_validate_json(row["payload"]) for row in rows]
