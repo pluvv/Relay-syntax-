@@ -1,0 +1,69 @@
+from __future__ import annotations
+from datetime import datetime, timezone
+from enum import StrEnum
+from uuid import UUID, uuid4
+from pydantic import BaseModel, Field
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class ReportStatus(StrEnum):
+    RECEIVED = "received"
+    UNDER_REVIEW = "under_review"
+    ACCEPTED = "accepted"
+    IN_PROGRESS = "in_progress"
+    AWAITING_VERIFICATION = "awaiting_verification"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+    REOPENED = "reopened"
+
+
+ALLOWED_TRANSITIONS = {
+    ReportStatus.RECEIVED: {ReportStatus.UNDER_REVIEW, ReportStatus.REJECTED},
+    ReportStatus.UNDER_REVIEW: {ReportStatus.ACCEPTED, ReportStatus.REJECTED},
+    ReportStatus.ACCEPTED: {ReportStatus.IN_PROGRESS, ReportStatus.REJECTED},
+    ReportStatus.IN_PROGRESS: {ReportStatus.AWAITING_VERIFICATION},
+    ReportStatus.AWAITING_VERIFICATION: {ReportStatus.VERIFIED, ReportStatus.REOPENED},
+    ReportStatus.VERIFIED: {ReportStatus.REOPENED},
+    ReportStatus.REJECTED: {ReportStatus.REOPENED},
+    ReportStatus.REOPENED: {ReportStatus.UNDER_REVIEW, ReportStatus.IN_PROGRESS},
+}
+
+
+class ReportCreate(BaseModel):
+    title: str = Field(min_length=5, max_length=120)
+    description: str = Field(min_length=10, max_length=4000)
+    category: str = Field(min_length=2, max_length=60)
+    location_label: str = Field(min_length=2, max_length=180)
+
+
+class Report(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    title: str
+    description: str
+    category: str
+    location_label: str
+    status: ReportStatus = ReportStatus.RECEIVED
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class StatusChange(BaseModel):
+    status: ReportStatus
+    note: str = Field(min_length=3, max_length=500)
+
+
+class AuditEvent(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    report_id: UUID
+    event_type: str
+    actor: str
+    detail: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+def validate_transition(current: ReportStatus, target: ReportStatus) -> None:
+    if target not in ALLOWED_TRANSITIONS[current]:
+        raise ValueError(f"Transition not allowed: {current.value} -> {target.value}")
