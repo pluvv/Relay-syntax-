@@ -25,6 +25,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [form, setForm] = useState({ title: '', description: '', category: 'Facilities', location_label: '' })
   const [related, setRelated] = useState<any[]>([])
+  const [audit, setAudit] = useState<any[]>([])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -42,6 +43,11 @@ export default function App() {
   useEffect(() => {
     if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); return }
     fetch(API + '/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
+  }, [selected, online])
+
+  useEffect(() => {
+    if (!selected || selected.id.startsWith('demo-') || !online) { setAudit([]); return }
+    fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()).then(d => setAudit(Array.isArray(d) ? d : [])).catch(() => setAudit([]))
   }, [selected, online])
 
   const filtered = useMemo(() => reports.filter(r =>
@@ -114,6 +120,7 @@ export default function App() {
           <div className="eyebrow">02 / CASE DETAIL</div>
           {selected ? <><div className="detail-top"><span className="case-id">CASE / {selected.id.slice(0,8).toUpperCase()}</span><span className={'status status-'+selected.status}>{label(selected.status)}</span></div><h2 className="detail-title">{selected.title}</h2><p className="detail-description">{selected.description}</p><div className="detail-facts"><div><small>REPORTED LOCATION</small><b>{selected.location_label}</b></div><div><small>CATEGORY</small><b>{selected.category}</b></div><div><small>RECEIVED</small><b>{time(selected.created_at)}</b></div></div>
             <div className="detail-section"><div className="eyebrow">POTENTIAL CONNECTIONS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
+            <div className="detail-section"><div className="eyebrow">CASE HISTORY</div>{audit.length ? audit.map((event,i)=><div className="history-event" key={event.id}><span className="history-dot"/><div><b>{event.event_type.replace(/\./g,' ')}</b><small>{event.detail}</small><small>{event.actor} · {time(event.created_at)}</small></div></div>) : <p className="muted">No persisted activity history available for this sample.</p>}</div>
             <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification remains a separate step.</p></div>
           </> : <div className="empty-detail"><Crosshair size={25}/><p>Select a report to inspect its history and possible connections.</p></div>}
         </aside>
