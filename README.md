@@ -24,6 +24,25 @@ Not yet implemented: authentication/roles, robust evidence uploads, investigatio
 
 ## Run locally
 
+A PowerShell helper is provided for Windows:
+
+    .\\relay.ps1 setup
+    .\\relay.ps1 api
+
+In a second PowerShell window:
+
+    .\\relay.ps1 web
+
+To load synthetic records into an empty local database:
+
+    .\\relay.ps1 seed
+
+To run all local checks:
+
+    .\\relay.ps1 test
+
+Manual setup is also available below.
+
 ### API (PowerShell)
 
     cd backend
