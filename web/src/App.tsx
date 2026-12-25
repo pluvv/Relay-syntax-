@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Command, Crosshair, Filter, Plus, RefreshCw, Search, ShieldCheck, Signal, SlidersHorizontal, X } from 'lucide-react'
 
 type Report = {
@@ -50,7 +50,7 @@ export default function App() {
   ), [reports, filter, query])
   const counts = { open: reports.filter(r => !['verified','rejected'].includes(r.status)).length, review: reports.filter(r => ['received','under_review'].includes(r.status)).length, verify: reports.filter(r => r.status === 'awaiting_verification').length }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault(); setError('')
     try {
       const res = await fetch(API + '/api/reports', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(form) })
