@@ -46,6 +46,10 @@ To run all local checks:
 
     .\\relay.ps1 test
 
+To run Chromium browser end-to-end checks (installs Chromium on first use):
+
+    .\\relay.ps1 e2e
+
 Manual setup is also available below.
 
 ### API (PowerShell)
