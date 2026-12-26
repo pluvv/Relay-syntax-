@@ -8,7 +8,7 @@ RELAY is a field-operations and accountability system. It is not a generic AI as
 
 The default route opens the RELAY command centre rather than the operations register. It uses an original abstract energy-core illustration: a luminous central lens, electric-blue optics, warm-gold counter-orbits, a luminous central lens, rotating instrument rings and state-driven illumination. It is not a reproduction of a film character, logo or asset.
 
-The presence has four states:
+The presence is static at rest. It animates briefly only during a command interaction. The presence has four states:
 - **Standby:** restrained orbital movement.
 - **Receiving command:** brighter electric-blue pulse.
 - **Routing request:** accelerated amber analysis treatment.
@@ -20,7 +20,7 @@ The animation is decorative feedback for the local command-routing interaction. 
 
 The home screen has a text command console for deterministic navigation to existing modules: cases, geographic intelligence, work orders and coordination, notifications, and public intake. It does not generate operational conclusions, alter records, or take consequential actions. Requests outside the supported navigation intents receive a clear capability explanation.
 
-Voice input, speech output, live conversational AI, autonomous investigation and autonomous action are not implemented by this console. Do not describe the presence as listening to a microphone or as an AI agent. Future conversational capability must be connected to real services, permissions and audit controls before the interface is relabelled.
+The console supports browser-native speech output (enabled by default, user-toggleable) and optional microphone speech recognition where the browser supports it and the user grants permission. Voice is a restrained low-pitch, measured system voice using the browser's installed English voice; it is not a reproduction of any film character or actor. These browser speech APIs do not provide a guaranteed voice identity. The command console remains deterministic navigation, not generative conversation. Do not imply that voice commands are free-form AI reasoning or that SENTINEL takes consequential actions.
 
 ## Navigation model
 
@@ -51,4 +51,4 @@ The command centre supports keyboard submission, an Escape-to-close navigation p
 
 ## Current boundary
 
-The command centre uses a distinct midnight-blue, electric-cyan and warm-gold energy-core visual identity. The operations register retains its quieter mineral-paper field-register palette. The command centre is an interactive navigation surface, not a replacement for the operations desk. The orb is a custom CSS instrument illustration, not an embedded image. The deterministic console is intentionally limited until real conversational services are implemented and independently tested.
+The command centre uses a distinct midnight-blue, electric-cyan and warm-gold SENTINEL presence. It remains still at rest and animates only during interactions. The operations register retains its quieter mineral-paper field-register palette. The command centre is an interactive navigation surface, not a replacement for the operations desk. The presence is a custom CSS instrument illustration, not an embedded image. The deterministic console is intentionally limited until real conversational services are implemented and independently tested.
