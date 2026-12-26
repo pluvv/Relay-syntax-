@@ -10,7 +10,7 @@
 
 ## Authorisation
 
-Separate public report submission from staff-only actions. Staff capabilities must be role-checked on the server, not merely hidden in the interface. Consequential actions require an authenticated, authorised human.
+Separate public report submission from staff-only actions. The API now supports environment-configured bearer tokens and server-side roles (viewer, operator, coordinator, verifier, admin). Production mode fails closed when staff tokens are not configured. Development mode deliberately retains a demo administrator for local testing. Static tokens have no expiry or MFA; use HTTPS and managed secrets in deployment. Public report submission remains unauthenticated and needs rate limiting and abuse controls. Staff capabilities must be role-checked on the server, not merely hidden in the interface. Consequential actions require an authenticated, authorised human.
 
 ## Evidence and AI
 
@@ -23,8 +23,8 @@ Separate public report submission from staff-only actions. Staff capabilities mu
 
 ## Auditability
 
-Record status transitions, assignment changes, relationship decisions, investigation edits, and verification decisions with actor and timestamp. Avoid secrets and unnecessary personal data in audit payloads.
+Record status transitions, assignment changes, relationship decisions, investigation edits, and verification decisions with actor and timestamp. Authenticated staff actor labels are carried into relevant audit events. Avoid secrets and unnecessary personal data in audit payloads.
 
 ## Before a real pilot
 
-Complete threat modelling, dependency review, access-control tests, upload scanning and size limits, backup/restore testing, privacy notice, incident process, and accessibility review. This prototype is not an emergency service.
+Complete threat modelling, dependency review, rate limiting and abuse controls, token expiry/rotation policy, upload scanning and size limits, backup/restore testing, privacy notice, incident process, and accessibility review. Evidence attachments and secure evidence storage are not implemented. This prototype is not an emergency service.
