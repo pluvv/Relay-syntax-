@@ -101,3 +101,8 @@ Each configured bearer-token profile may include a stable `staff_id`. If omitted
 ## In-app assignment notifications
 
 When an operator, coordinator or admin assigns a work order to another configured staff member, RELAY creates a recipient-scoped in-app notification. Reassigning an existing work order notifies both the new recipient and the previous authenticated assignee. When work is blocked or marked complete, configured coordinators and admins (other than the acting user) receive a hand-off notification. A staff member can read only their own inbox; attempts to access another person's notification return 404. Notifications can be listed with `GET /api/notifications`, filtered to unread items with `?unread_only=true`, and marked read with `PATCH /api/notifications/{notification_id}/read`. The operations desk displays the signed-in staff member's latest assignment notifications. This is an in-app inbox only: no email, SMS, browser push or guaranteed real-time delivery is provided.
+
+
+## Operations attention feed
+
+`GET /api/operations/attention` returns a staff-authenticated summary of report status counts, active reports not updated within a configurable window, and overdue active work orders with parent report and location context. The `stale_after_hours` query parameter defaults to 72 and accepts 1–720. Staleness is measured from the report's last update; overdue work is measured against its due timestamp. Completed and cancelled work orders are excluded. These are queue-attention signals, not contractual SLA breaches, causal findings or staff performance ratings. The endpoint is a backend feed; the operations desk still needs a dedicated visual treatment for these signals.
