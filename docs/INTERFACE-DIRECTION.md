@@ -52,3 +52,8 @@ The command centre supports keyboard submission, an Escape-to-close navigation p
 ## Current boundary
 
 The command centre uses a distinct midnight-blue, electric-cyan and warm-gold SENTINEL presence. It remains still at rest and animates only during interactions. The operations register retains its quieter mineral-paper field-register palette. The command centre is an interactive navigation surface, not a replacement for the operations desk. The presence is a custom CSS instrument illustration, not an embedded image. The deterministic console is intentionally limited until real conversational services are implemented and independently tested.
+
+
+## SENTINEL conversation boundary
+
+Free-form messages use the authenticated backend conversation endpoint and a provider configured only on the API host. The provider key is never shipped to the browser. The model has no function tools, no live case/evidence/staff context and no write permissions. It cannot create, assign, verify or update operational records. Conversation history is transient in the browser. AI-generated guidance remains advisory and must be checked against RELAY's source records.
