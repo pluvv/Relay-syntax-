@@ -27,6 +27,8 @@ export default function App() {
   const [related, setRelated] = useState<any[]>([])
   const [investigation, setInvestigation] = useState<any>(null)
   const [audit, setAudit] = useState<any[]>([])
+  const [verificationKind, setVerificationKind] = useState('on_site_inspection')
+  const [verificationDetails, setVerificationDetails] = useState('')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -82,6 +84,25 @@ export default function App() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Update failed') }
   }
 
+  async function submitVerification(e: FormEvent) {
+    e.preventDefault()
+    if (!selected) return
+    try {
+      const res = await fetch(API + '/api/reports/' + selected.id + '/verify', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({evidence_kind: verificationKind, evidence_details: verificationDetails})
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.detail || 'Verification could not be recorded.')
+      }
+      const updated = await res.json()
+      setSelected(updated)
+      setVerificationDetails('')
+      await refresh()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Verification failed') }
+  }
+
   return <div className="shell">
     <aside className="rail">
       <div className="mark">R<span>.</span></div>
@@ -124,7 +145,7 @@ export default function App() {
             <div className="detail-section"><div className="eyebrow">POTENTIAL CONNECTIONS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">SENTINEL / INVESTIGATION</div>{investigation?.leads?.length ? <><p className="muted">{investigation.summary} {investigation.notice}</p>{investigation.leads.slice(0,3).map((lead:any)=><div className="related" key={lead.report_id}><span>↳</span><div><b>{lead.title}</b><small>{lead.evidence.join(' · ')}</small><small>{lead.interpretation}</small></div><strong>{Math.round(lead.score*100)}<small> signal</small></strong></div>)}<p className="muted">Scores are heuristic signals, not probabilities. Review original reports before acting.</p></> : <p className="muted">No investigation leads available. SENTINEL only surfaces explainable overlaps; it does not infer proof or root cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">CASE HISTORY</div>{audit.length ? audit.map((event,i)=><div className="history-event" key={event.id}><span className="history-dot"/><div><b>{event.event_type.replace(/\./g,' ')}</b><small>{event.detail}</small><small>{event.actor} · {time(event.created_at)}</small></div></div>) : <p className="muted">No persisted activity history available for this sample.</p>}</div>
-            <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification remains a separate step.</p></div>
+            <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}{selected.status === 'awaiting_verification' && !selected.id.startsWith('demo-') && <form className="verification-form" onSubmit={submitVerification}><div className="eyebrow">RECORD VERIFICATION</div><label>Evidence type<select value={verificationKind} onChange={e=>setVerificationKind(e.target.value)}><option value="on_site_inspection">On-site inspection</option><option value="photo_reference">Photo reference</option><option value="document_reference">Document reference</option><option value="reporter_follow_up">Reporter follow-up</option></select></label><label>What was checked?<textarea required minLength={20} maxLength={2000} rows={3} value={verificationDetails} onChange={e=>setVerificationDetails(e.target.value)} placeholder="Describe the independent check and what it established."/></label><button className="primary wide" type="submit">Record verification <ShieldCheck size={15}/></button><small>Prototype note only. Attachments and verifier accounts are not yet supported.</small></form>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification requires an evidence description.</p></div>
           </> : <div className="empty-detail"><Crosshair size={25}/><p>Select a report to inspect its history and possible connections.</p></div>}
         </aside>
       </section>
