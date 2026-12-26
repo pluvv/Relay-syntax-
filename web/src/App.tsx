@@ -458,24 +458,23 @@ function PublicReportPage() {
   </main></>
 }
 
-function RelayPresence({ mode, onMode }: { mode: 'standby' | 'listening' | 'analysing'; onMode: (mode: 'standby' | 'listening' | 'analysing') => void }) {
+function RelayPresence({ mode, onMode }: { mode: 'standby' | 'listening' | 'analysing' | 'responding'; onMode: (mode: 'standby' | 'listening' | 'analysing' | 'responding') => void }) {
   return <section className={`presence-stage presence-${mode}`} aria-label="RELAY intelligence presence">
     <div className="presence-orbit orbit-one"/><div className="presence-orbit orbit-two"/><div className="presence-orbit orbit-three"/>
     <div className="presence-core"><div className="core-ring ring-a"/><div className="core-ring ring-b"/><div className="core-ring ring-c"/><div className="core-eye"><span/><i/></div></div>
     <div className="presence-coordinate coordinate-top">R / 01 <span>NETWORK INTELLIGENCE</span></div>
     <div className="presence-coordinate coordinate-bottom">LOCAL INTERFACE <span>VOICE LINK NOT CONNECTED</span></div>
-    <div className="presence-readout"><span className="presence-led"/>{mode === 'standby' ? 'STANDING BY' : mode === 'listening' ? 'LISTENING · VISUAL PREVIEW' : 'ANALYSING · VISUAL PREVIEW'}</div>
-    <div className="presence-controls" aria-label="Presence animation states">
-      <button type="button" className={mode === 'standby' ? 'selected' : ''} onClick={()=>onMode('standby')}>STANDBY</button>
-      <button type="button" className={mode === 'listening' ? 'selected' : ''} onClick={()=>onMode('listening')}>LISTEN</button>
-      <button type="button" className={mode === 'analysing' ? 'selected' : ''} onClick={()=>onMode('analysing')}>ANALYSE</button>
-    </div>
+    <div className="presence-readout"><span className="presence-led"/>{mode === 'standby' ? 'STANDING BY' : mode === 'listening' ? 'RECEIVING COMMAND' : mode === 'analysing' ? 'ROUTING REQUEST' : 'RESPONSE READY'}</div>
+    <div className="presence-controls" aria-label="Presence state"><span>CORE / {mode.toUpperCase()}</span></div>
   </section>
 }
 
 function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: string) => void }) {
-  const [mode, setMode] = useState<'standby' | 'listening' | 'analysing'>('standby')
+  const [mode, setMode] = useState<'standby' | 'listening' | 'analysing' | 'responding'>('standby')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [command, setCommand] = useState('')
+  const [reply, setReply] = useState('')
+  const [lastCommand, setLastCommand] = useState('')
   return <main className="command-centre">
     <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> CORE SYSTEM / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
     {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" aria-label="RELAY sections">
@@ -487,7 +486,36 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
       <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
     </nav></>}
     <div className="command-body">
-      <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. It surfaces connections, keeps evidence in view, and leaves consequential decisions with people.</p><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
+      <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. It surfaces connections, keeps evidence in view, and leaves consequential decisions with people.</p>
+      <form className="command-console" onSubmit={(event: FormEvent) => {
+        event.preventDefault()
+        const text = command.trim()
+        if (!text || mode !== 'standby') return
+        setLastCommand(text); setCommand(''); setMode('listening'); setReply('Receiving your request…')
+        const lower = text.toLowerCase()
+        const destination = /sentinel|investigat|related report/.test(lower) ? 'sentinel'
+          : /map|geograph|location|nearby/.test(lower) ? 'geography'
+          : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
+          : /evidence|verification|verify/.test(lower) ? 'evidence'
+          : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
+        window.setTimeout(() => {
+          setMode('analysing')
+          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, SENTINEL, geographic intelligence, coordination, evidence, or public intake. Live conversational AI and voice are not connected yet.')
+          window.setTimeout(() => {
+            setMode('responding')
+            if (destination) {
+              setReply('Opening ' + (destination === 'sentinel' ? 'SENTINEL investigation' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : destination === 'evidence' ? 'evidence and verification' : 'the case register') + '.')
+              window.setTimeout(() => onOpenOperations(destination), 650)
+            } else {
+              window.setTimeout(() => setMode('standby'), 1400)
+            }
+          }, 450)
+        }, 350)
+      }}>
+        <label htmlFor="relay-command">COMMAND CONSOLE <span>TEXT ROUTING / VOICE OFFLINE</span></label>
+        <div className="command-console-row"><input id="relay-command" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open cases”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
+        {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'RELAY / CONSOLE'}</span><p>{reply}</p></div>}
+      </form><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
       <RelayPresence mode={mode} onMode={setMode}/>
     </div>
     <footer className="command-footer"><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>INDEPENDENT SYSTEM · HUMAN-LED OPERATIONS</span></footer>
