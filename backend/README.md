@@ -48,7 +48,7 @@ These endpoints currently use a demo operator identity. The verification endpoin
 
 - `POST /api/reports/{report_id}/work-orders` creates an action against an existing report.
 - `GET /api/reports/{report_id}/work-orders` lists actions for a report.
-- `GET /api/work-orders` lists all actions.
+- `GET /api/work-orders` lists all actions and supports `status`, `assignee` (case-insensitive substring), and `overdue=true` filters. Queue items include parent report title and location.
 - `GET /api/work-orders/{order_id}` retrieves one action.
 - `PATCH /api/work-orders/{order_id}` updates its title, instructions, free-text assignee, or due date.
 - `POST /api/work-orders/{order_id}/status` records a controlled status transition with a required note.
