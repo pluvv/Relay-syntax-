@@ -32,6 +32,7 @@ function OperationsDesk() {
   const [filter, setFilter] = useState('all')
   const [siteFilter, setSiteFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
   const [online, setOnline] = useState(false)
   const [mappedLocations, setMappedLocations] = useState<MappedLocation[]>([])
   const [proximityPairs, setProximityPairs] = useState<any[]>([])
@@ -297,6 +298,27 @@ function OperationsDesk() {
       if (selected?.id === order.report_id) { const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : []) }
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order update failed') }
   }
+  async function exportCaseRegister() {
+    setExporting(true)
+    try {
+      const response = await apiFetch('/api/exports/reports.csv')
+      if (!response.ok) throw new Error(response.status === 403 ? 'Coordinator access is required to export the case register.' : 'Case register export failed.')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'relay-case-register.csv'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Case register export failed')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return <div className="shell">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="rail">
@@ -307,7 +329,7 @@ function OperationsDesk() {
     </aside>
     <main className="main" id="main-content" tabIndex={-1}>
       <header className="topbar">
-        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div><a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
+        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div>{online && (staffRole === 'coordinator' || staffRole === 'admin') && <button className="export-link" type="button" onClick={exportCaseRegister} disabled={exporting}>{exporting ? 'PREPARING…' : 'EXPORT REGISTER ↓'}</button>}<a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
         <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
       {notifications.length > 0 && <section className="notification-inbox"><div className="notification-head"><div><div className="eyebrow">STAFF INBOX / HAND-OFFS</div><b>{notifications.filter(item=>!item.read_at).length} unread notifications</b></div><span>ASSIGNMENT UPDATES</span></div>{notifications.slice(0,5).map(item=><div className={'notification-item '+(item.read_at?'notification-read':'')} key={item.id}><div><b>{item.title}</b><p>{item.body}</p><small>{item.actor} · {time(item.created_at)}</small></div><div className="notification-actions"><button type="button" className="text-control" onClick={()=>{const parent=reports.find(report=>report.id===item.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{!item.read_at && <button type="button" className="text-control" onClick={()=>markNotificationRead(item)}>MARK READ</button>}</div></div>)}</section>}
