@@ -5,6 +5,7 @@ import hmac
 import os
 import re
 import math
+from urllib.parse import urlsplit
 from datetime import datetime, timezone, timedelta
 from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,10 +24,32 @@ MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 EVIDENCE_DIR = Path(os.getenv("RELAY_EVIDENCE_DIR", "relay-private-evidence")).resolve()
 ALLOWED_EVIDENCE = {"image/jpeg": (".jpg", b"\xff\xd8\xff"), "image/png": (".png", b"\x89PNG\r\n\x1a\n"), "application/pdf": (".pdf", b"%PDF-")}
 
+def configured_cors_origins() -> list[str]:
+    """Resolve exact browser origins; production deployments must opt in explicitly."""
+    configured = os.getenv("RELAY_CORS_ORIGINS", "").strip()
+    production = os.getenv("RELAY_ENV", "development").lower() == "production"
+    if not configured:
+        return [] if production else ["http://localhost:5173", "http://127.0.0.1:5173"]
+    origins = []
+    for raw_origin in configured.split(","):
+        origin = raw_origin.strip()
+        parsed = urlsplit(origin)
+        if (not origin or origin == "*" or parsed.scheme not in {"http", "https"}
+                or not parsed.netloc or parsed.path or parsed.query or parsed.fragment
+                or parsed.username or parsed.password):
+            raise RuntimeError("RELAY_CORS_ORIGINS must contain exact http(s) origins without paths or wildcards")
+        if production and parsed.scheme != "https":
+            raise RuntimeError("Production CORS origins must use HTTPS")
+        if origin in origins:
+            continue
+        origins.append(origin)
+    return origins
+
+
 app = FastAPI(title="RELAY API", version="0.3.0", description="Evidence-led operational reporting prototype")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=configured_cors_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type", "Authorization"],
