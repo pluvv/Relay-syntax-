@@ -193,5 +193,5 @@ def update_status(report_id: UUID, payload: StatusChange, staff: dict = Depends(
         validate_transition(report.status, payload.status)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    # Demo actor only: staff authentication and role checks are release blockers.
+    # The authenticated staff actor is preserved in the audit trail.
     return store.change_status(report, payload.status, payload.note, actor=staff["actor"])
