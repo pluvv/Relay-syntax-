@@ -165,9 +165,10 @@ export default function App() {
       const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
-  async function moveWorkOrder(order: WorkOrder) {
-    const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : order.status === 'blocked' ? 'in_progress' : null; if (!next) return
-    const note = next === 'in_progress' ? 'Work accepted and started by the assigned operator.' : 'Work marked complete by the operator; report still requires verification.'
+  async function moveWorkOrder(order: WorkOrder, target?: string) {
+    const next = target ?? (order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : order.status === 'blocked' ? 'in_progress' : null); if (!next) return
+    const notes: Record<string,string> = {in_progress:'Work accepted or resumed by the assigned operator.',completed:'Work marked complete by the operator; report still requires verification.',blocked:'Work blocked; a reason must be added to the audit trail.',cancelled:'Work order cancelled by the operator.'}
+    const note = notes[next]
     try {
       const res = await fetch(API + '/api/work-orders/' + order.id + '/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:next,note})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order status could not be changed.') }
@@ -236,7 +237,7 @@ export default function App() {
                 {workOrders.length ? workOrders.map(order => <div className="work-order" key={order.id}>
                   <div className="work-order-top"><b>{order.title}</b><span className={"status work-status-"+order.status}>{label(order.status)}</span></div>
                   <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>
-                  {["open","in_progress"].includes(order.status) && <button type="button" className="work-action" onClick={() => moveWorkOrder(order)}>{order.status === "open" ? "Accept and start →" : "Mark work complete →"}</button>}
+                  {["open","in_progress"].includes(order.status) && <button type="button" className="work-action" onClick={() => moveWorkOrder(order)}>{order.status === "open" ? "Accept and start →" : "Mark work complete →"}</button>}{order.status === "in_progress" && <button type="button" className="work-action" onClick={() => moveWorkOrder(order,"blocked")}>Mark blocked</button>}{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action muted-action" onClick={() => moveWorkOrder(order,"cancelled")}>Cancel</button>}
                 </div>) : <p className="muted">No work orders have been raised against this report.</p>}
                 {!["verified","rejected"].includes(selected.status) && <form className="work-order-form" onSubmit={createWorkOrder}>
                   <div className="eyebrow">RAISE AN ACTION</div>
