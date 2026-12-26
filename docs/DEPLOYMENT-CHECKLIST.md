@@ -25,7 +25,9 @@ RELAY is currently a hackathon prototype. This checklist is a deployment plannin
 - [ ] Decide retention periods for reports, evidence, audit events and notifications.
 - [ ] Implement malware scanning and content inspection for uploaded files.
 - [ ] Use encrypted storage and encrypted backups for the database and evidence directory.
-- [x] Create a consistent SQLite database backup with the online backup API and integrity check.\n- [ ] Back up the evidence directory separately using an approved secure process.\n- [ ] Test full database and evidence restoration, not just backup creation.
+- [x] Create a consistent SQLite database backup with the online backup API and integrity check.
+- [ ] Back up the evidence directory separately using an approved secure process.
+- [ ] Test full database and evidence restoration, not just backup creation.
 - [ ] Define incident response, access review and data-subject request procedures.
 - [ ] Complete a privacy and security review with the institution operating the service.
 
