@@ -120,6 +120,7 @@ test('coordinator creates a work order assigned to a configured operator', async
   })
 
   await page.goto('/')
+  await page.getByRole('button', { name: /enter operations/i }).click()
   await expect(page.getByText('CASES WITHOUT RECENT UPDATE')).toBeVisible()
   await expect(page.getByText('OVERDUE ACTIVE ACTIONS')).toBeVisible()
   await expect(page.getByText('Replace damaged valve')).toBeVisible()
