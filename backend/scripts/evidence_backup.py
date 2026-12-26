@@ -124,7 +124,7 @@ def restore_evidence(archive_path: str | Path, destination: str | Path) -> Path:
                 raise ValueError("Evidence archive CRC check failed")
         if destination.exists():
             raise FileExistsError(f"Refusing to overwrite evidence directory: {destination}")
-        temp.replace(destination)
+        temp.rename(destination)
     except Exception:
         import shutil
         shutil.rmtree(temp, ignore_errors=True)
