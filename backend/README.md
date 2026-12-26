@@ -43,7 +43,7 @@ PowerShell example (creates one coordinator token in the current shell):
 
 Start the API in that same PowerShell window. In the web operations header, paste the generated token and choose CONNECT. The browser stores it in localStorage; SIGN OUT clears it from that browser.
 
-RELAY_STAFF_TOKENS is a JSON object mapping each opaque token (at least 24 characters) to an actor and one role: admin, coordinator, operator, verifier, or viewer. Multiple staff tokens can be configured. Remove a token from the environment configuration and restart the API to revoke it. Use a secret manager and HTTPS in a real deployment; these static tokens do not expire automatically.
+RELAY_STAFF_TOKENS is a JSON object mapping each opaque token (32–256 characters) to an actor and one role: admin, coordinator, operator, verifier, or viewer. Multiple staff tokens can be configured. Each profile may include an optional `expires_at` ISO-8601 timestamp; it must include an explicit timezone, for example `2027-01-01T00:00:00Z`. Expired tokens are rejected and omitted from the staff directory. Tokens without `expires_at` remain valid until removed from configuration. Remove a token from the environment configuration and restart the API to revoke it. Use a secret manager and HTTPS in a real deployment.
 
 When RELAY_ENV=production, staff endpoints fail closed if no token configuration exists. In development, a demo administrator is used if no tokens are configured. Public report creation remains unauthenticated and is protected by the SQLite-backed rate limit documented below.
 
@@ -54,7 +54,7 @@ Role boundaries:
 - verifier: read records and record evidence-gated verification.
 - admin: all staff capabilities.
 
-This prototype has an environment-derived staff directory, but not database-managed user accounts, password login, token expiry, MFA or a session revocation service. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
+This prototype has an environment-derived staff directory, but not database-managed user accounts, password login, mandatory token expiry, MFA or a central session revocation service. Optional token expiry is checked on each authenticated request. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
 
 ## Case register export
 
@@ -128,7 +128,7 @@ API responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`
 
 SQLite uses WAL journaling and a 15-second busy timeout to improve behaviour under concurrent reads and writes. This is still a single-node SQLite deployment pattern, not a substitute for a managed multi-node database. Backups must account for SQLite WAL state; use SQLite's online backup mechanism or a coordinated checkpoint/backup process rather than copying only the main database file while it is live.
 
-Configured staff bearer tokens must be 32–256 characters with no whitespace. Display actor labels are limited to 80 characters. Use cryptographically random tokens, one per person, and rotate them by replacing the environment configuration. This prototype still has no automatic expiry, MFA, self-service revocation or central account lifecycle.
+Configured staff bearer tokens must be 32–256 characters with no whitespace. Display actor labels are limited to 80 characters. Use cryptographically random tokens, one per person, and rotate them by replacing the environment configuration. Set an explicit timezone-aware `expires_at` on every profile as an operational policy; expiry is optional in the current prototype. There is no MFA, self-service revocation or central account lifecycle.
 
 
 ## Consistent database backup
