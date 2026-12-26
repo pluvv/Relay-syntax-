@@ -48,7 +48,7 @@ export default function App() {
   useEffect(() => { refresh() }, [refresh])
 
   useEffect(() => {
-    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); return }
+    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); return }
     fetch(API + '/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
     fetch(API + '/api/reports/' + selected.id + '/investigation').then(r => r.json()).then(d => setInvestigation(d)).catch(() => setInvestigation(null))
     fetch(API + '/api/reports/' + selected.id + '/relationships').then(r => r.json()).then(d => setRelationshipReviews(Array.isArray(d) ? d : [])).catch(() => setRelationshipReviews([]))
