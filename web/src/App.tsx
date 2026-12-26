@@ -458,7 +458,7 @@ function PublicReportPage() {
   </main></>
 }
 
-function RelayPresence({ mode, onMode }: { mode: 'standby' | 'listening' | 'analysing' | 'responding'; onMode: (mode: 'standby' | 'listening' | 'analysing' | 'responding') => void }) {
+function RelayPresence({ mode }: { mode: 'standby' | 'listening' | 'analysing' | 'responding' }) {
   return <section className={`presence-stage presence-${mode}`} aria-label="RELAY intelligence presence">
     <div className="presence-orbit orbit-one"/><div className="presence-orbit orbit-two"/><div className="presence-orbit orbit-three"/>
     <div className="presence-core"><div className="core-ring ring-a"/><div className="core-ring ring-b"/><div className="core-ring ring-c"/><div className="core-eye"><span/><i/></div></div>
@@ -475,14 +475,17 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
   const [command, setCommand] = useState('')
   const [reply, setReply] = useState('')
   const [lastCommand, setLastCommand] = useState('')
+  useEffect(() => { if (!menuOpen) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [menuOpen])
   return <main className="command-centre">
     <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> CORE SYSTEM / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
-    {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" aria-label="RELAY sections">
-      <div className="eyebrow">NAVIGATION / 01—06</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
+    {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" role="dialog" aria-modal="true" aria-label="RELAY sections">
+      <div className="eyebrow">NAVIGATION / 01—07</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
       <a href="/report"><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>03</span><b>SENTINEL</b><small>Investigation and relationship review</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('geography')}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>05</span><b>Work orders & evidence</b><small>Ownership, attachments and verification</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>05</span><b>Work orders</b><small>Ownership, assignments and due actions</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>06</span><b>Staff & hand-offs</b><small>Team directory, workload and notifications</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>07</span><b>Evidence & verification</b><small>Case records, attachments and sign-off</small></button>
       <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
     </nav></>}
     <div className="command-body">
@@ -493,18 +496,18 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
         if (!text || mode !== 'standby') return
         setLastCommand(text); setCommand(''); setMode('listening'); setReply('Receiving your request…')
         const lower = text.toLowerCase()
-        const destination = /sentinel|investigat|related report/.test(lower) ? 'sentinel'
+        const destination = /sentinel|investigat|related report/.test(lower) ? 'cases'
           : /map|geograph|location|nearby/.test(lower) ? 'geography'
           : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
-          : /evidence|verification|verify/.test(lower) ? 'evidence'
+          : /evidence|verification|verify/.test(lower) ? 'cases'
           : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
         window.setTimeout(() => {
           setMode('analysing')
-          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, SENTINEL, geographic intelligence, coordination, evidence, or public intake. Live conversational AI and voice are not connected yet.')
+          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, geographic intelligence, work orders and coordination, or public intake. Choose a case in the operations desk to inspect its SENTINEL brief and evidence. Live conversational AI and voice are not connected yet.')
           window.setTimeout(() => {
             setMode('responding')
             if (destination) {
-              setReply('Opening ' + (destination === 'sentinel' ? 'SENTINEL investigation' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : destination === 'evidence' ? 'evidence and verification' : 'the case register') + '.')
+              setReply('Opening ' + (destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register') + '.')
               window.setTimeout(() => onOpenOperations(destination), 650)
             } else {
               window.setTimeout(() => setMode('standby'), 1400)
@@ -516,7 +519,7 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
         <div className="command-console-row"><input id="relay-command" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open cases”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
         {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'RELAY / CONSOLE'}</span><p>{reply}</p></div>}
       </form><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
-      <RelayPresence mode={mode} onMode={setMode}/>
+      <RelayPresence mode={mode}/>
     </div>
     <footer className="command-footer"><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>INDEPENDENT SYSTEM · HUMAN-LED OPERATIONS</span></footer>
   </main>
