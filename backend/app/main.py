@@ -21,6 +21,7 @@ from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
 from .auth import current_staff, require_roles, staff_directory
+from .chat import router as sentinel_chat_router
 
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 EVIDENCE_DIR = Path(os.getenv("RELAY_EVIDENCE_DIR", "relay-private-evidence")).resolve()
@@ -57,6 +58,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 store = Store()
+app.include_router(sentinel_chat_router)
 
 
 @app.middleware("http")
