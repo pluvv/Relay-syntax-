@@ -168,3 +168,16 @@ The archive manifest is built from the database's evidence records. Backup check
 
 
 The coordinator-only `GET /api/work-orders/{order_id}/assignment-suggestions` endpoint ranks eligible staff by active, blocked and overdue assignments. It does not assign work. The response explicitly requires a coordinator to confirm skills, availability and location before manually assigning the work order.
+
+
+## SENTINEL conversational API
+
+The optional conversational layer uses an OpenAI-compatible Chat Completions endpoint. Configure these values in the API process or hosting secret manager:
+
+- `SENTINEL_AI_API_KEY`: provider secret; required to enable replies.
+- `SENTINEL_AI_BASE_URL`: HTTPS provider API base URL, default `https://api.openai.com/v1`.
+- `SENTINEL_AI_MODEL`: provider model identifier, default `gpt-4.1-mini`.
+
+Never put the provider key in the frontend, GitHub repository, Pages variables, or a public issue. Keep it only in the backend host's secret manager. `GET /api/sentinel/status` reports availability and model name without exposing credentials. `POST /api/sentinel/chat` requires a valid RELAY staff bearer token and accepts a bounded conversation history. The service has a per-process 12-message/minute limit per staff identity. This in-memory limit is a basic abuse control and is not shared across multiple API instances.
+
+The model has no function tools and cannot read private case data or mutate RELAY records. It is instructed to distinguish observations, evidence and hypotheses and to leave consequential decisions to staff. Responses are generated externally by the configured provider and should be treated as advisory, not verified facts. The service does not persist chat history. Configure `RELAY_CORS_ORIGINS` to include the exact HTTPS origin of the deployed frontend.
