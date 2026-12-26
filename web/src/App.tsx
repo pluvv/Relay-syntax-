@@ -1,7 +1,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
-type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; due_at: string | null; status: string; created_at: string; updated_at: string; report_title?: string; location_label?: string }
+type StaffMember = {staff_id:string;actor:string;role:string;assignable:boolean;demo:boolean;active_work_orders?:number;blocked_work_orders?:number;overdue_work_orders?:number}
+type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; assignee_id?: string | null; due_at: string | null; status: string; created_at: string; updated_at: string; report_title?: string; location_label?: string }
 type Evidence = {id:string;report_id:string;original_name:string;media_type:string;size_bytes:number;sha256:string;uploaded_by:string;created_at:string}
 type Report = {
   id: string; title: string; description: string; category: string;
@@ -32,6 +33,9 @@ function OperationsDesk() {
   const [mappedLocations, setMappedLocations] = useState<MappedLocation[]>([])
   const [proximityPairs, setProximityPairs] = useState<any[]>([])
   const [staffRole, setStaffRole] = useState('')
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
+  const [staffWorkload, setStaffWorkload] = useState<StaffMember[]>([])
+  const [unassignedWork, setUnassignedWork] = useState(0)
   const [geoLatitude, setGeoLatitude] = useState('')
   const [geoLongitude, setGeoLongitude] = useState('')
   const [geoAccuracy, setGeoAccuracy] = useState('')
@@ -61,6 +65,7 @@ function OperationsDesk() {
   const [workTitle, setWorkTitle] = useState('')
   const [workDescription, setWorkDescription] = useState('')
   const [workAssignee, setWorkAssignee] = useState('')
+  const [workAssigneeId, setWorkAssigneeId] = useState('')
   const [workDue, setWorkDue] = useState('')
 
   const refresh = useCallback(async () => {
@@ -70,12 +75,15 @@ function OperationsDesk() {
       if (!res.ok) throw new Error(res.status === 401 ? 'Staff token required or invalid · connect with an authorised token' : res.status === 403 ? 'This staff role cannot view the operations desk' : res.status === 503 ? 'Staff authentication is not configured for this deployment' : 'API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
-      const [locations, proximity, session] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/locations/proximity?radius_m=100').then(r=>r.ok?r.json():null), apiFetch('/api/session').then(r=>r.ok?r.json():null)])
+      const [locations, proximity, session, directory, workload] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/locations/proximity?radius_m=100').then(r=>r.ok?r.json():null), apiFetch('/api/session').then(r=>r.ok?r.json():null), apiFetch('/api/staff').then(r=>r.ok?r.json():[]), apiFetch('/api/staff/workload').then(r=>r.ok?r.json():null)])
       setMappedLocations(Array.isArray(locations)?locations:[]); setProximityPairs(Array.isArray(proximity?.pairs)?proximity.pairs:[]); setStaffRole(session?.role ?? '')
+      setStaffMembers(Array.isArray(directory)?directory:[])
+      setStaffWorkload(Array.isArray(workload?.staff)?workload.staff:[])
+      setUnassignedWork(Number(workload?.unassigned_active_work_orders ?? 0))
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch (err) {
-      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
+      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setStaffMembers([]); setStaffWorkload([]); setUnassignedWork(0); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -230,9 +238,9 @@ function OperationsDesk() {
   async function createWorkOrder(e: FormEvent) {
     e.preventDefault(); if (!selected) return
     try {
-      const res = await apiFetch('/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee:workAssignee.trim() || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
+      const res = await apiFetch('/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee_id:workAssigneeId || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order could not be created.') }
-      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await apiFetch('/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
+      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await apiFetch('/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkAssigneeId(''); setWorkDue('')
       const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
@@ -289,7 +297,9 @@ function OperationsDesk() {
       </section>
 
       <section className="coordination-board">
-        <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="coordination-tools"><input aria-label="Search work orders" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} placeholder="Find task or owner"/><select aria-label="Filter work orders" value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="all">All work</option></select></div></div>
+        <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="workload-summary"><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.active_work_orders||0),0)}</b><small>ACTIVE ASSIGNMENTS</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.blocked_work_orders||0),0)}</b><small>BLOCKED</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.overdue_work_orders||0),0)}</b><small>OVERDUE</small></div><div><b>{unassignedWork}</b><small>UNASSIGNED</small></div></div>
+        <div className="workload-people">{staffWorkload.filter(item=>item.assignable).map(item=><div key={item.staff_id}><b>{item.actor}</b><small>{item.active_work_orders||0} active · {item.blocked_work_orders||0} blocked · {item.overdue_work_orders||0} overdue</small></div>)}</div>
+        <div className="coordination-tools"><input aria-label="Search work orders" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} placeholder="Find task or owner"/><select aria-label="Filter work orders" value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="all">All work</option></select></div></div>
         {online ? <div className="coordination-list">{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).map(order=><div className="coordination-row" key={order.id}><div className="coordination-main"><b>{order.title}</b><small>{order.report_title} · {order.location_label}</small><small>OWNER / {order.assignee || "UNASSIGNED"} · DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</small></div><span className={"status work-status-"+order.status}>{label(order.status)}</span><button type="button" className="text-control" onClick={()=>{const parent=reports.find(r=>r.id===order.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action" onClick={()=>moveWorkOrder(order)}>{order.status==="open"?"Start":order.status==="blocked"?"Resume":"Complete"}</button>}</div>)}{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).length===0 && <p className="muted coordination-empty">No work orders in this view.</p>}</div> : <p className="muted">Connect the API to load the live coordination register. Sample cases are not treated as real assignments.</p>}
       </section>
       <section className="workarea">
@@ -326,7 +336,8 @@ function OperationsDesk() {
                   <div className="eyebrow">RAISE AN ACTION</div>
                   <label>WORK ITEM<input required minLength={5} maxLength={140} value={workTitle} onChange={e=>setWorkTitle(e.target.value)} placeholder="e.g. Inspect the pipe joint"/></label>
                   <label>INSTRUCTIONS<textarea required minLength={10} maxLength={3000} rows={2} value={workDescription} onChange={e=>setWorkDescription(e.target.value)} placeholder="Define the task and expected hand-back."/></label>
-                  <div className="form-grid"><label>ASSIGNED TO<input minLength={2} value={workAssignee} onChange={e=>setWorkAssignee(e.target.value)} placeholder="Team or responsible person"/></label><label>DUE BY<input type="datetime-local" value={workDue} onChange={e=>setWorkDue(e.target.value)}/></label></div>
+                  <div className="form-grid"><label>ASSIGN TO STAFF<select value={workAssigneeId} onChange={e=>setWorkAssigneeId(e.target.value)}><option value="">Unassigned</option>{staffMembers.filter(member=>member.assignable).map(member=><option key={member.staff_id} value={member.staff_id}>{member.actor} · {member.role}</option>)}</select></label><label>DUE BY<input type="datetime-local" value={workDue} onChange={e=>setWorkDue(e.target.value)}/></label></div>
+                  <small className="evidence-note">Assignments use configured staff identities. Unassigned work remains visible in the workload register.</small>
                   <button className="primary wide" type="submit">Create work order <ArrowUpRight size={14}/></button></form>}
                 <p className="muted">Completing a work order does not verify or close its parent report. The report still requires separate evidence-gated verification.</p>
               </>}</div>
