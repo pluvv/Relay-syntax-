@@ -190,3 +190,15 @@
 .attention-lists button:hover span{text-decoration:underline;text-underline-offset:3px}
 .attention-note{display:block;margin-top:12px;line-height:1.5}
 @media(max-width:700px){.attention-lists{grid-template-columns:1fr}.attention-counts{gap:7px}.attention-counts>div{padding:8px}.attention-counts small{font-size:8px}}
+
+.assignment-assist{margin:9px 0 3px;padding-top:8px;border-top:1px solid var(--line,#d8d5ca)}
+.assignment-assist>button{font-size:10px;letter-spacing:.08em}
+.assignment-assist>button:disabled{opacity:.55;cursor:wait}
+.assignment-suggestions{margin-top:9px;padding:10px 11px;background:rgba(80,84,62,.055);border-left:2px solid var(--olive,#777b5d)}
+.assignment-suggestions>small{display:block;color:var(--muted,#77766f);font-size:9px;letter-spacing:.08em;margin-bottom:7px}
+.assignment-suggestion{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line,#d8d5ca)}
+.assignment-suggestion>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.assignment-suggestion b{font-size:12px;font-weight:600}
+.assignment-suggestion small{font-size:10px;color:var(--muted,#77766f)}
+.assignment-suggestion button{flex:0 0 auto}
+.assignment-suggestions>.muted{font-size:10px;line-height:1.5;margin:8px 0 0}
