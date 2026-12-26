@@ -63,6 +63,11 @@ class Report(BaseModel):
     description: str
     category: str
     location_label: str
+    latitude: float | None = None
+    longitude: float | None = None
+    location_accuracy_m: float | None = None
+    location_method: str | None = None
+    location_source_note: str | None = None
     status: ReportStatus = ReportStatus.RECEIVED
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
@@ -154,3 +159,11 @@ def validate_transition(current: ReportStatus, target: ReportStatus) -> None:
 def validate_work_order_transition(current: WorkOrderStatus, target: WorkOrderStatus) -> None:
     if target not in WORK_ORDER_TRANSITIONS[current]:
         raise ValueError(f"Work order transition not allowed: {current.value} -> {target.value}")
+
+
+class LocationUpdate(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, gt=0, le=10000)
+    method: Literal["manual_gps", "official_geocode"]
+    source_note: str = Field(min_length=10, max_length=500)
