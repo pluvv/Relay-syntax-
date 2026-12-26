@@ -8,6 +8,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Report intake, listing and status transitions
 - [x] Audit events for status changes
 - [x] Backend tests in GitHub Actions
+- [x] Development-only local CORS defaults and explicit HTTPS origin allowlist in production
 
 ## Milestone 1 — credible case workflow
 - [x] Explainable lexical related-report baseline
@@ -65,6 +66,6 @@ RELAY is being built as a human-led operations system. The interface should make
 
 ## Release gates
 
-The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, database-managed staff accounts, token expiry/MFA, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, advanced bot mitigation/WAF, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
+The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, advanced bot mitigation/WAF, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
 
 Do not mark a checkbox complete until implementation and reproducible test evidence exist.
