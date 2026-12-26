@@ -36,7 +36,7 @@ A coordinator can record `related` or `not_related` with a required rationale us
 
 `POST /api/reports/{report_id}/relationships/{candidate_id}/review`
 
-Decisions are stored independently and added to the source report's audit history. They do not merge records or assert a verified physical cause. The current prototype uses a demo actor; authentication and role enforcement are not yet implemented.
+Decisions are stored independently and added to the source report's audit history. They do not merge records or assert a verified physical cause. The endpoint requires a coordinator or administrator role when configured staff authentication is enabled; the unauthenticated development fallback is a clearly documented demo administrator.
 
 ## Failure modes to test
 
@@ -50,7 +50,7 @@ Decisions are stored independently and added to the source report's audit histor
 
 ## Next evaluation steps
 
-1. Expand the labelled corpus beyond the tiny synthetic baseline.
+1. Expand the labelled corpus beyond the tiny synthetic baseline. The benchmark reports precision, recall, specificity, F1, and concrete false-positive/false-negative examples at a fixed threshold.
 2. Have multiple human reviewers label candidate pairs independently.
 3. Report precision, recall, F1, and disagreement—not just an aggregate score.
 4. Compare the heuristic against a simple keyword baseline.
