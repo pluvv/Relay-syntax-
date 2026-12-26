@@ -136,3 +136,18 @@ def test_verification_cannot_reference_another_reports_evidence(monkeypatch, tmp
         "evidence_ids": [upload.json()["id"]]
     })
     assert response.status_code == 422
+
+def test_download_refuses_evidence_changed_after_upload(monkeypatch, tmp_path):
+    setup_staff(monkeypatch)
+    monkeypatch.setattr("app.main.EVIDENCE_DIR", tmp_path)
+    report = create_report()
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    payload = bytes.fromhex("89504e470d0a1a0a") + b"original"
+    uploaded = client.post(f"/api/reports/{report['id']}/evidence", headers=headers,
+                           files={"file": ("photo.png", payload, "image/png")})
+    assert uploaded.status_code == 201
+    stored_file = next(tmp_path.iterdir())
+    stored_file.write_bytes(payload + b"tampered")
+    response = client.get(f"/api/evidence/{uploaded.json()['id']}/download", headers=headers)
+    assert response.status_code == 409
+    assert "integrity" in response.json()["detail"].lower()
