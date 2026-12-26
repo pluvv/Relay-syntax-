@@ -16,7 +16,7 @@ This is an active hackathon prototype. The repository currently contains:
 
 - FastAPI backend with SQLite local persistence.
 - Report intake, listing, detail, status transitions, and audit history.
-- A transparent lexical similarity baseline for related-report suggestions.
+- A transparent lexical similarity baseline for related-report suggestions.\n- SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
 - React + TypeScript operations interface with report intake and review.
 - Product, architecture, security, and staged roadmap documents.
 
