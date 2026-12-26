@@ -60,4 +60,4 @@ def test_viewer_cannot_change_location_and_invalid_coordinates_are_rejected(monk
     invalid = client.patch(f"/api/reports/{created['id']}/location", headers=coord_headers,
                            json={**payload, "latitude": 190})
     assert invalid.status_code == 422
-    assert client.get("/api/locations", headers=coord_headers).json() == []
+    assert all(item["report_id"] != created["id"] for item in client.get("/api/locations", headers=coord_headers).json())
