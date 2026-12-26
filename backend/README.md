@@ -95,7 +95,7 @@ Set `RELAY_PUBLIC_RATE_LIMIT_SECRET` to a long random secret in every production
 
 Each configured bearer-token profile may include a stable `staff_id`. If omitted, RELAY derives a slug from the actor label for backwards compatibility. IDs must be unique. `GET /api/staff` returns configured staff identities and assignability without exposing tokens. Only active configured admin, coordinator and operator identities may receive work orders; viewer and verifier roles are not operational assignees. Create or update work orders with `assignee_id`; the display label is resolved server-side. Legacy free-text assignees remain accepted for backwards compatibility and are not authenticated identities.
 
-`GET /api/staff/workload` reports active, blocked and overdue assigned work per configured identity, plus active unassigned work. It is descriptive workload visibility, not an automatic performance score or assignment algorithm. The directory is environment-configured rather than database-managed: add or remove a token profile and restart the API. This does not add password login, MFA, token expiry or per-user revocation.
+`GET /api/staff/workload` reports active, blocked and overdue assigned work per configured identity, plus active unassigned work and legacy free-text-labelled work as separate counts. It is descriptive workload visibility, not an automatic performance score or assignment algorithm. The directory is environment-configured rather than database-managed: add or remove a token profile and restart the API. This does not add password login, MFA, token expiry or per-user revocation.
 
 
 ## In-app assignment notifications
