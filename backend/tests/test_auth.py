@@ -1,0 +1,71 @@
+import json
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+TOKEN = "relay-test-token-with-more-than-24-characters"
+
+
+def create_report():
+    return client.post("/api/reports", json={
+        "title": "Authentication test report",
+        "description": "A sufficiently detailed report used to test staff permissions.",
+        "category": "Facilities",
+        "location_label": "Test building",
+    })
+
+
+def test_development_mode_uses_explicit_demo_identity(monkeypatch):
+    monkeypatch.delenv("RELAY_STAFF_TOKENS", raising=False)
+    monkeypatch.setenv("RELAY_ENV", "development")
+    response = client.get("/api/session")
+    assert response.status_code == 200
+    assert response.json()["demo"] is True
+    assert response.json()["role"] == "admin"
+
+
+def test_production_fails_closed_without_staff_tokens(monkeypatch):
+    monkeypatch.delenv("RELAY_STAFF_TOKENS", raising=False)
+    monkeypatch.setenv("RELAY_ENV", "production")
+    assert client.get("/api/reports").status_code == 503
+    # Public intake remains available without staff credentials.
+    assert create_report().status_code == 201
+
+
+def test_invalid_and_missing_bearer_tokens_are_rejected(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Campus coordinator", "role": "coordinator"}
+    }))
+    assert client.get("/api/reports").status_code == 401
+    assert client.get("/api/reports", headers={"Authorization": "Bearer invalid-token"}).status_code == 401
+
+
+def test_role_permissions_are_enforced_server_side(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Read-only auditor", "role": "viewer"}
+    }))
+    assert client.get("/api/reports", headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 200
+    report = create_report().json()
+    denied = client.post(f"/api/reports/{report['id']}/work-orders", headers={"Authorization": f"Bearer {TOKEN}"}, json={
+        "title": "Inspect the reported equipment",
+        "description": "Inspect the reported equipment and document the result."
+    })
+    assert denied.status_code == 403
+
+
+def test_operator_can_create_work_orders_and_actor_is_audited(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Facilities operator", "role": "operator"}
+    }))
+    report = create_report().json()
+    response = client.post(f"/api/reports/{report['id']}/work-orders", headers={"Authorization": f"Bearer {TOKEN}"}, json={
+        "title": "Inspect the reported equipment",
+        "description": "Inspect the reported equipment and document the result."
+    })
+    assert response.status_code == 201
+    audit = client.get(f"/api/reports/{report['id']}/audit", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    created = next(event for event in audit if event["event_type"] == "work_order.created")
+    assert created["actor"] == "Facilities operator"
