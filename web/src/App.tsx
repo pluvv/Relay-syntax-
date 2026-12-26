@@ -161,7 +161,7 @@ export default function App() {
     try {
       const res = await fetch(API + '/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee:workAssignee.trim() || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order could not be created.') }
-      const created = await res.json(); setWorkOrders(current => [created, ...current]); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
+      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await fetch(API + '/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
       const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
