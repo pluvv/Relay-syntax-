@@ -286,3 +286,83 @@ def test_workload_separates_legacy_owner_labels_from_unassigned_work(monkeypatch
     after = client.get("/api/staff/workload", headers=headers).json()
     assert after["legacy_labelled_active_work_orders"] == before["legacy_labelled_active_work_orders"] + 1
     assert after["unassigned_active_work_orders"] == before["unassigned_active_work_orders"]
+
+def test_assignment_suggestions_rank_by_workload_and_require_coordinator(monkeypatch):
+    import json
+    coordinator_token = "relay-coordinator-suggestions-token-strong-2026"
+    operator_token = "relay-operator-suggestions-token-strong-2026"
+    viewer_token = "relay-viewer-suggestions-token-strong-2026"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        coordinator_token: {"staff_id": "coord-suggest", "actor": "Case Coordinator", "role": "coordinator"},
+        operator_token: {"staff_id": "operator-busy", "actor": "Busy Operator", "role": "operator"},
+        viewer_token: {"staff_id": "viewer-suggest", "actor": "Read Only", "role": "viewer"}
+    }))
+    headers = {"Authorization": f"Bearer {coordinator_token}"}
+    report = make_report()
+    busy = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Existing assigned task",
+        "description": "An existing active task used to test workload ranking.",
+        "assignee_id": "operator-busy"
+    })
+    target = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "New task needing an owner",
+        "description": "A new task that needs a coordinator-approved staff assignment."
+    })
+    assert busy.status_code == 201 and target.status_code == 201
+
+    denied_operator = client.get(
+        f"/api/work-orders/{target.json()['id']}/assignment-suggestions",
+        headers={"Authorization": f"Bearer {operator_token}"}
+    )
+    denied_viewer = client.get(
+        f"/api/work-orders/{target.json()['id']}/assignment-suggestions",
+        headers={"Authorization": f"Bearer {viewer_token}"}
+    )
+    assert denied_operator.status_code == 403
+    assert denied_viewer.status_code == 403
+
+    response = client.get(
+        f"/api/work-orders/{target.json()['id']}/assignment-suggestions",
+        headers=headers
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["suggestions"][0]["staff_id"] == "coord-suggest"
+    assert data["suggestions"][1]["staff_id"] == "operator-busy"
+    assert data["suggestions"][1]["active_work_orders"] == 1
+    assert "confirm skills, availability and location" in data["suggestions"][1]["reason"]
+    assert "must confirm suitability" in data["notice"]
+
+
+def test_assignment_suggestions_exclude_current_assignee_and_closed_work(monkeypatch):
+    import json
+    token = "relay-coordinator-suggestions-closed-strong-2026"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        token: {"staff_id": "coord-closed", "actor": "Closing Coordinator", "role": "coordinator"},
+        "relay-operator-suggestions-closed-strong-2026": {
+            "staff_id": "operator-closed", "actor": "Assigned Operator", "role": "operator"
+        }
+    }))
+    headers = {"Authorization": f"Bearer {token}"}
+    report = make_report()
+    created = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Assigned maintenance task",
+        "description": "A task used to verify assignment suggestion exclusions.",
+        "assignee_id": "operator-closed"
+    })
+    order = created.json()
+    response = client.get(f"/api/work-orders/{order['id']}/assignment-suggestions", headers=headers)
+    assert response.status_code == 200
+    assert all(item["staff_id"] != "operator-closed" for item in response.json()["suggestions"])
+    completed = client.post(f"/api/work-orders/{order['id']}/status", headers=headers, json={
+        "status": "in_progress", "note": "Work started for the exclusion test."
+    })
+    assert completed.status_code == 200
+    completed = client.post(f"/api/work-orders/{order['id']}/status", headers=headers, json={
+        "status": "completed", "note": "Work completed for the exclusion test."
+    })
+    assert completed.status_code == 200
+    closed_suggestions = client.get(f"/api/work-orders/{order['id']}/assignment-suggestions", headers=headers)
+    assert closed_suggestions.status_code == 409
