@@ -67,7 +67,6 @@ function OperationsDesk() {
   const [queueSearch, setQueueSearch] = useState('')
   const [workTitle, setWorkTitle] = useState('')
   const [workDescription, setWorkDescription] = useState('')
-  const [workAssignee, setWorkAssignee] = useState('')
   const [workAssigneeId, setWorkAssigneeId] = useState('')
   const [workDue, setWorkDue] = useState('')
 
@@ -265,7 +264,7 @@ function OperationsDesk() {
     try {
       const res = await apiFetch('/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee_id:workAssigneeId || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order could not be created.') }
-      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await apiFetch('/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkAssigneeId(''); setWorkDue('')
+      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await apiFetch('/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssigneeId(''); setWorkDue('')
       const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
