@@ -50,3 +50,27 @@ test('notifications remains a navigable module when the inbox is empty', async (
   await page.getByRole('dialog', { name: /relay sections/i }).getByRole('button', { name: /^08 Notifications/i }).click()
   await expect(page.getByText('STAFF INBOX / HAND-OFFS')).toBeVisible()
 })
+
+test('navigation keeps keyboard focus inside the pop-up and returns it on close', async ({ page }) => {
+  await page.goto('/')
+  const trigger = page.getByRole('button', { name: /explore/i })
+  await trigger.click()
+  const menu = page.getByRole('dialog', { name: /relay sections/i })
+  const first = menu.getByRole('button', { name: /operations desk/i })
+  const last = menu.getByRole('button', { name: /notifications/i })
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test('command input is bounded and explains its navigation-only role', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByRole('textbox')
+  await expect(input).toHaveAttribute('maxlength', '180')
+  await expect(page.getByText(/navigation shortcut/i)).toBeVisible()
+})
