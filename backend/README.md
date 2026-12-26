@@ -42,3 +42,17 @@ The benchmark uses a tiny, hand-labelled synthetic dataset to exercise the lexic
 - `POST /api/reports/{report_id}/verify` records a verification evidence description and advances work awaiting verification to verified. The generic status endpoint cannot bypass this gate.
 
 These endpoints currently use a demo operator identity. The verification endpoint stores an evidence description, not an uploaded or independently authenticated artefact. Human relationship review is auditable but not role-protected yet. Do not expose the prototype publicly.
+
+
+## Work-order coordination
+
+- `POST /api/reports/{report_id}/work-orders` creates an action against an existing report.
+- `GET /api/reports/{report_id}/work-orders` lists actions for a report.
+- `GET /api/work-orders` lists all actions.
+- `GET /api/work-orders/{order_id}` retrieves one action.
+- `PATCH /api/work-orders/{order_id}` updates its title, instructions, free-text assignee, or due date.
+- `POST /api/work-orders/{order_id}/status` records a controlled status transition with a required note.
+
+Work-order events are written to the parent report's audit history. Allowed progression is open → in progress → completed, with an in-progress task also able to become blocked and later resume. Terminal completed/cancelled tasks cannot be silently reopened. Completing an action does not verify its parent report.
+
+Assignees are currently free-text labels, not authenticated users. The API uses a demo operator identity and must not be exposed publicly.
