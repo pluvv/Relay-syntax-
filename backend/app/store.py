@@ -98,8 +98,11 @@ class Store:
 
     def create_work_order(self, report_id: UUID, data: WorkOrderCreate, actor: str = "demo-operator") -> WorkOrder:
         order = WorkOrder(report_id=report_id, **data.model_dump())
+        assignment = f" Assigned to {order.assignee} [{order.assignee_id}]." if order.assignee_id else (
+            f" Legacy owner label: {order.assignee}." if order.assignee else " No owner assigned."
+        )
         event = AuditEvent(report_id=report_id, event_type="work_order.created", actor=actor,
-                           detail=f"Created work order {order.id}: {order.title}")
+                           detail=f"Created work order {order.id}: {order.title}.{assignment}")
         with self._connect() as db:
             db.execute("INSERT INTO work_orders VALUES (?, ?, ?)",
                        (str(order.id), str(report_id), order.model_dump_json()))
