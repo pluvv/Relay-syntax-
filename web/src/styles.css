@@ -167,3 +167,7 @@
 .notification-read{opacity:.62}
 .notification-actions{display:flex;gap:12px;flex-shrink:0}
 @media(max-width:700px){.notification-item{align-items:flex-start;flex-direction:column}.notification-actions{width:100%}}
+
+
+.reassign-control{display:flex;align-items:center;gap:10px;margin:8px 0 10px;font-size:9px;letter-spacing:.08em;color:var(--muted)}
+.reassign-control select{max-width:230px;min-width:150px;padding:6px 8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:11px;letter-spacing:0}
