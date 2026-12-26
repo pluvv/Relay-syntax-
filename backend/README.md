@@ -120,3 +120,14 @@ API responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`
 SQLite uses WAL journaling and a 15-second busy timeout to improve behaviour under concurrent reads and writes. This is still a single-node SQLite deployment pattern, not a substitute for a managed multi-node database. Backups must account for SQLite WAL state; use SQLite's online backup mechanism or a coordinated checkpoint/backup process rather than copying only the main database file while it is live.
 
 Configured staff bearer tokens must be 32–256 characters with no whitespace. Display actor labels are limited to 80 characters. Use cryptographically random tokens, one per person, and rotate them by replacing the environment configuration. This prototype still has no automatic expiry, MFA, self-service revocation or central account lifecycle.
+
+
+## Consistent database backup
+
+From the `backend` directory, run:
+
+```powershell
+py -m scripts.backup_db --output .\\backups\\relay-manual.sqlite3
+```
+
+The utility uses SQLite's online backup API, checks the resulting database integrity, and refuses to overwrite an existing file. If `--source` is omitted it uses `RELAY_DB_PATH` (or `relay-local.sqlite3`). The utility backs up the database only; it does not include files in `RELAY_EVIDENCE_DIR`. Back up that private evidence directory separately using an approved secure backup process. Test restoration regularly before relying on backups.
