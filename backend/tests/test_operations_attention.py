@@ -68,3 +68,38 @@ def test_attention_queue_validates_staleness_window():
     valid = client.get("/api/operations/attention", params={"stale_after_hours": 24})
     assert valid.status_code == 200
     assert valid.json()["stale_after_hours"] == 24
+
+
+def test_attention_queue_identifies_stale_active_cases_but_not_closed_cases(monkeypatch):
+    from app import main as main_module
+    from app.domain import Report, ReportStatus
+
+    now = datetime.now(timezone.utc)
+    stale = Report(
+        title="Stale active report",
+        description="An active report used to test inactivity detection.",
+        category="Facilities",
+        location_label="West campus",
+        status=ReportStatus.IN_PROGRESS,
+        created_at=now - timedelta(days=5),
+        updated_at=now - timedelta(hours=100),
+    )
+    closed = Report(
+        title="Closed report excluded",
+        description="A closed report should not be presented as stale work.",
+        category="Facilities",
+        location_label="East campus",
+        status=ReportStatus.VERIFIED,
+        created_at=now - timedelta(days=8),
+        updated_at=now - timedelta(hours=150),
+    )
+    monkeypatch.setattr(main_module.store, "list_reports", lambda: [stale, closed])
+    monkeypatch.setattr(main_module.store, "list_work_orders", lambda: [])
+
+    response = client.get("/api/operations/attention", params={"stale_after_hours": 72})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["stale_active_reports"] == 1
+    assert data["stale_reports"][0]["report_id"] == str(stale.id)
+    assert data["stale_reports"][0]["hours_since_update"] >= 99.9
+    assert data["report_status_counts"]["verified"] == 1
