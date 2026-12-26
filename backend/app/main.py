@@ -208,7 +208,7 @@ def export_reports_csv(status: str | None = None,
     if status is not None:
         reports = [report for report in reports if report.status.value == status]
     output = io.StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\\r\\n")
+    writer = csv.writer(output, lineterminator="\r\n")
     writer.writerow(["report_id", "title", "category", "location", "status",
                      "created_at", "updated_at", "latitude", "longitude"])
     for report in reports:
@@ -220,7 +220,7 @@ def export_reports_csv(status: str | None = None,
             report.longitude if report.longitude is not None else "",
         ])
     return Response(
-        content="\\ufeff" + output.getvalue(), media_type="text/csv; charset=utf-8",
+        content="\ufeff" + output.getvalue(), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="relay-case-register.csv"',
                  "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
