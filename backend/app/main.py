@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from .domain import (
     Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
     ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
-    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord, LocationUpdate,
+    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord, LocationUpdate, StaffNotification,
 )
 from .matching import suggest_related
 from .sentinel import investigate
@@ -66,6 +66,20 @@ def staff_workload(staff: dict = Depends(require_roles("viewer", "operator", "co
     return {"staff": workload, "unassigned_active_work_orders": len(unassigned),
             "notice": "Workload counts are descriptive, not an automatic performance or capacity judgement."}
 
+
+
+@app.get("/api/notifications")
+def list_notifications(unread_only: bool = False, staff: dict = Depends(current_staff)):
+    items = store.notifications_for(staff["staff_id"], unread_only=unread_only)
+    return {"items": items, "unread_count": len(store.notifications_for(staff["staff_id"], unread_only=True))}
+
+
+@app.patch("/api/notifications/{notification_id}/read")
+def mark_notification_read(notification_id: UUID, staff: dict = Depends(current_staff)):
+    item = store.mark_notification_read(notification_id, staff["staff_id"])
+    if item is None:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return item
 
 
 @app.get("/health")
@@ -236,7 +250,14 @@ def create_work_order(report_id: UUID, payload: WorkOrderCreate, staff: dict = D
         if member is None or not member["assignable"]:
             raise HTTPException(status_code=422, detail="Assignee must be an active operator, coordinator or admin")
         payload = payload.model_copy(update={"assignee": member["actor"]})
-    return store.create_work_order(report_id, payload, actor=staff['actor'])
+    created = store.create_work_order(report_id, payload, actor=staff['actor'])
+    if created.assignee_id and created.assignee_id != staff["staff_id"]:
+        store.create_notification(StaffNotification(
+            recipient_staff_id=created.assignee_id, actor=staff["actor"], kind="work_assigned",
+            title="New work assigned", body=f"{created.title} was assigned to you.",
+            report_id=report_id, work_order_id=created.id
+        ))
+    return created
 
 
 @app.get("/api/reports/{report_id}/work-orders", response_model=list[WorkOrder])
@@ -301,7 +322,14 @@ def update_work_order(order_id: UUID, payload: WorkOrderUpdate, staff: dict = De
             payload = payload.model_copy(update={"assignee": member["actor"]})
     elif "assignee" in changes:
         payload = payload.model_copy(update={"assignee_id": None})
-    return store.update_work_order(order, payload, actor=staff['actor'])
+    updated = store.update_work_order(order, payload, actor=staff['actor'])
+    if updated.assignee_id and updated.assignee_id != order.assignee_id and updated.assignee_id != staff["staff_id"]:
+        store.create_notification(StaffNotification(
+            recipient_staff_id=updated.assignee_id, actor=staff["actor"], kind="work_reassigned",
+            title="Work order assigned to you", body=f"{updated.title} was assigned to you.",
+            report_id=updated.report_id, work_order_id=updated.id
+        ))
+    return updated
 
 
 @app.post("/api/work-orders/{order_id}/status", response_model=WorkOrder)
