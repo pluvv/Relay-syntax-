@@ -58,3 +58,12 @@
 @media(max-width:560px){.coordination-board{padding:16px 12px;margin-bottom:20px}.coordination-tools{width:100%}.coordination-tools select{max-width:115px}.coordination-main>small{font-size:8px}}
 
 .work-action.muted-action{color:#9a8b82}.work-action.muted-action:hover{color:#8d5d52}
+
+/* Compact staff access control in the field register masthead. */
+.staff-connect{display:flex;align-items:center;gap:5px}
+.staff-connect input{width:126px;height:26px;border:1px solid #d6d4cc;background:transparent;padding:0 7px;color:#77796e;font:8px 'DM Mono';outline:none}
+.staff-connect input:focus{border-color:#7a845c}
+.staff-connect button{border:0;background:transparent;color:#77796e;padding:5px 3px;font:8px 'DM Mono';cursor:pointer}
+.staff-connect button:hover{color:#303329;text-decoration:underline}
+@media(max-width:760px){.staff-connect input{width:95px}.staff-connect button{font-size:7px}}
+@media(max-width:560px){.staff-connect input{width:85px}.staff-connect{gap:2px}.staff-connect button{font-size:6px;padding:4px 2px}}
