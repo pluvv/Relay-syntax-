@@ -274,5 +274,8 @@ def download_evidence(evidence_id: UUID, staff: dict = Depends(require_roles("vi
     path = (EVIDENCE_DIR / storage_name).resolve()
     if path.parent != EVIDENCE_DIR or not path.is_file():
         raise HTTPException(status_code=404, detail="Evidence file is unavailable")
+    actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not hashlib.compare_digest(actual_hash, record.sha256):
+        raise HTTPException(status_code=409, detail="Evidence integrity check failed; file will not be served")
     return FileResponse(path, media_type=record.media_type, filename=record.original_name,
                         content_disposition_type="attachment")
