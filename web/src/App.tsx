@@ -508,8 +508,8 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
           window.setTimeout(() => {
             setMode('responding')
             if (destination) {
-              setReply('Opening ' + (destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register') + '.')
-              window.setTimeout(() => onOpenOperations(destination), 650)
+              setReply('Opening ' + (destination === 'report' ? 'public intake' : destination === 'notifications' ? 'staff notifications' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register. Select a case to inspect its SENTINEL and evidence details') + '.')
+              window.setTimeout(() => destination === 'report' ? window.location.assign('/report') : onOpenOperations(destination), 650)
             } else {
               window.setTimeout(() => setMode('standby'), 1400)
             }
