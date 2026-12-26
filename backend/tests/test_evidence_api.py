@@ -92,7 +92,7 @@ def test_photo_verification_requires_a_report_linked_image(monkeypatch, tmp_path
     })
     assert missing.status_code == 422
     upload = client.post(f"/api/reports/{report['id']}/evidence", headers=headers,
-                         files={"file": ("inspection.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"photo-bytes", "image/png")})
+                         files={"file": ("inspection.png", bytes.fromhex("89504e470d0a1a0a") + b"photo-bytes", "image/png")})
     assert upload.status_code == 201
     evidence_id = upload.json()["id"]
     verified = client.post(f"/api/reports/{report['id']}/verify", headers=headers, json={
@@ -111,7 +111,7 @@ def test_upload_rejects_files_over_eight_megabytes(monkeypatch, tmp_path):
     response = client.post(
         f"/api/reports/{report['id']}/evidence",
         headers={"Authorization": f"Bearer {TOKEN}"},
-        files={"file": ("large.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * (8 * 1024 * 1024), "image/png")}
+        files={"file": ("large.png", bytes.fromhex("89504e470d0a1a0a") + b"x" * (8 * 1024 * 1024), "image/png")}
     )
     assert response.status_code == 413
     assert not list(tmp_path.iterdir())
@@ -124,7 +124,7 @@ def test_verification_cannot_reference_another_reports_evidence(monkeypatch, tmp
     second = create_report()
     headers = {"Authorization": f"Bearer {TOKEN}"}
     upload = client.post(f"/api/reports/{first['id']}/evidence", headers=headers,
-                         files={"file": ("private.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"img", "image/png")})
+                         files={"file": ("private.png", bytes.fromhex("89504e470d0a1a0a") + b"img", "image/png")})
     assert upload.status_code == 201
     for status in ["under_review", "accepted", "in_progress", "awaiting_verification"]:
         changed = client.post(f"/api/reports/{second['id']}/status", headers=headers,
