@@ -16,11 +16,11 @@ This is an active hackathon prototype. The repository currently contains:
 
 - FastAPI backend with SQLite local persistence.
 - Report intake, listing, detail, status transitions, and audit history.
-- A transparent lexical similarity baseline for related-report suggestions.\n- SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
+- A transparent lexical similarity baseline for related-report suggestions.\n- SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.\n- An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
 - React + TypeScript operations interface with report intake and review.
 - Product, architecture, security, and staged roadmap documents.
 
-Not yet implemented: authentication/roles, robust evidence uploads, investigations and work orders, resolution verification, real maps, production deployment, and a measured AI benchmark suite. Do not use this prototype for emergency response or unattended operations.
+Not yet implemented: authentication/roles, actual evidence-file storage and review, work orders, human-approved relationship records, real maps, production deployment, and a measured real-world AI benchmark suite. Verification currently records a structured evidence description only; it does not authenticate the verifier or validate an uploaded artefact. Do not use this prototype for emergency response or unattended operations.
 
 ## Run locally
 
