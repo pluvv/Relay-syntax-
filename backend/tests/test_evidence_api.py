@@ -103,3 +103,36 @@ def test_photo_verification_requires_a_report_linked_image(monkeypatch, tmp_path
     assert verified.status_code == 200
     history = client.get(f"/api/reports/{report['id']}/audit", headers=headers).json()
     assert any("inspection.png" in event["detail"] for event in history)
+
+def test_upload_rejects_files_over_eight_megabytes(monkeypatch, tmp_path):
+    setup_staff(monkeypatch)
+    monkeypatch.setattr("app.main.EVIDENCE_DIR", tmp_path)
+    report = create_report()
+    response = client.post(
+        f"/api/reports/{report['id']}/evidence",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+        files={"file": ("large.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * (8 * 1024 * 1024), "image/png")}
+    )
+    assert response.status_code == 413
+    assert not list(tmp_path.iterdir())
+
+
+def test_verification_cannot_reference_another_reports_evidence(monkeypatch, tmp_path):
+    setup_staff(monkeypatch)
+    monkeypatch.setattr("app.main.EVIDENCE_DIR", tmp_path)
+    first = create_report()
+    second = create_report()
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    upload = client.post(f"/api/reports/{first['id']}/evidence", headers=headers,
+                         files={"file": ("private.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"img", "image/png")})
+    assert upload.status_code == 201
+    for status in ["under_review", "accepted", "in_progress", "awaiting_verification"]:
+        changed = client.post(f"/api/reports/{second['id']}/status", headers=headers,
+                              json={"status": status, "note": "Move through test workflow."})
+        assert changed.status_code == 200
+    response = client.post(f"/api/reports/{second['id']}/verify", headers=headers, json={
+        "evidence_kind": "photo_reference",
+        "evidence_details": "An image from a different report should never be accepted here.",
+        "evidence_ids": [upload.json()["id"]]
+    })
+    assert response.status_code == 422
