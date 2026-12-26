@@ -40,7 +40,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Show parent case and reported location alongside each work order
 - [ ] Time-range filtering and workload ownership
 - [x] Separate public report-intake page, independent of staff authentication
-- [ ] Accessibility audit and end-to-end tests for public reporting flow
+- [x] SQLite-backed public-intake rate limit with HMAC client keys and 429/Retry-After responses\n- [ ] Accessibility audit and end-to-end tests for public reporting flow
 - [ ] Repeatable seeded campus scenario and guided demo
 - [ ] End-to-end browser tests and accessibility checks
 
@@ -59,6 +59,6 @@ RELAY is being built as a human-led operations system. The interface should make
 
 ## Release gates
 
-The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, authenticated assignees, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, rate limiting/abuse controls, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
+The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, authenticated assignees, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, advanced bot mitigation/WAF, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
 
 Do not mark a checkbox complete until implementation and reproducible test evidence exist.
