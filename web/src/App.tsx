@@ -492,6 +492,7 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
   const [menuOpen, setMenuOpen] = useState(false)
   const [command, setCommand] = useState('')
   const [reply, setReply] = useState('')
+  const [conversation, setConversation] = useState<Array<{role:'user'|'assistant';content:string}>>([])
   const [lastCommand, setLastCommand] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [micActive, setMicActive] = useState(false)
@@ -513,6 +514,35 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
     utterance.volume = 0.92
     window.speechSynthesis.speak(utterance)
   }
+  const sendConversation = async (text: string) => {
+    const next = [...conversation, {role: 'user' as const, content: text}].slice(-20)
+    setConversation(next)
+    setMode('analysing')
+    setReply('Connecting to SENTINEL intelligence…')
+    try {
+      if (!API) throw new Error('SENTINEL conversational service is not connected. The API must be hosted and VITE_RELAY_API configured for this website.')
+      const response = await apiFetch('/api/sentinel/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({messages: next}),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'SENTINEL could not complete that request.')
+      const answer = String(data.reply || '').trim()
+      if (!answer) throw new Error('SENTINEL returned an empty response. Please try again.')
+      setConversation([...next, {role: 'assistant', content: answer}].slice(-20))
+      setReply(answer)
+      setMode('responding')
+      speak(answer)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'SENTINEL is temporarily unavailable.'
+      setReply(message)
+      setConversation([...next, {role: 'assistant', content: message}].slice(-20))
+      setMode('responding')
+    } finally {
+      timersRef.current.push(window.setTimeout(() => setMode('standby'), 5000))
+    }
+  }
   const submitCommand = (raw: string) => {
     const text = raw.trim()
     if (!text || mode !== 'standby') return
@@ -528,6 +558,10 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
       : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
       : /evidence|verification|verify/.test(lower) ? 'cases'
       : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
+    if (!destination) {
+      void sendConversation(text)
+      return
+    }
     const response = destination
       ? 'Request understood. Opening ' + (destination === 'report' ? 'public intake' : destination === 'notifications' ? 'staff notifications' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register. Select a case to inspect its SENTINEL investigation and evidence details') + '.'
       : 'I can open cases, SENTINEL investigations, maps, work orders, staff notifications, evidence, or public intake. Choose a case to inspect its evidence-backed investigation leads. I do not infer causes or change operational records on your behalf.'
@@ -631,8 +665,8 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
     <div className="command-body">
       <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. SENTINEL helps surface patterns worth investigating — with evidence, limits and human judgement kept in view.</p>
       <form className="command-console" onSubmit={(event: FormEvent) => { event.preventDefault(); submitCommand(command) }}>
-        <label htmlFor="relay-command">SENTINEL <span>INTELLIGENCE CONSOLE</span></label><span className="command-hint" id="relay-command-hint">Ask to open a workspace or operational module. Consequential decisions stay with people.</span>
-        <div className="command-console-row"><input id="relay-command" maxLength={180} autoComplete="off" aria-describedby="relay-command-hint" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open investigations”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
+        <label htmlFor="relay-command">SENTINEL <span>INTELLIGENCE CONSOLE</span></label><span className="command-hint" id="relay-command-hint">Ask SENTINEL a question or request an operational module. AI guidance is advisory; people remain in control.</span>
+        <div className="command-console-row"><input id="relay-command" maxLength={180} autoComplete="off" aria-describedby="relay-command-hint" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Ask SENTINEL… or say “show me the map”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
         <div className="sentinel-quick-actions" aria-label="Suggested commands">
           {['Open investigations','Show the map','View work orders'].map(item=><button type="button" key={item} disabled={mode !== 'standby'} onClick={()=>submitCommand(item)}>{item}<span>↗</span></button>)}
         </div>
@@ -641,7 +675,7 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
           <button type="button" className={micActive?'voice-mic is-active':'voice-mic'} onClick={startListening} disabled={mode !== 'standby'} aria-label={micActive?'Stop microphone':'Start microphone'}>{micActive?'STOP LISTENING':'SPEAK A COMMAND'} <span>◉</span></button>
         </div>
         <p className="voice-notice" aria-live="polite">{voiceNotice}</p>
-        {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'SENTINEL / RESPONSE'}</span><p>{reply}</p></div>}
+        {conversation.length > 0 && <div className="sentinel-conversation" aria-live="polite" aria-label="SENTINEL conversation">{conversation.slice(-6).map((message,index)=><div className={message.role === 'user' ? 'sentinel-message user-message' : 'sentinel-message assistant-message'} key={conversation.length - 6 + index}><span>{message.role === 'user' ? 'YOU' : 'SENTINEL'}</span><p>{message.content}</p></div>)}</div>}{reply && conversation.length === 0 && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'SENTINEL / RESPONSE'}</span><p>{reply}</p></div>}
       </form><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
       <RelayPresence mode={mode}/>
     </div>
