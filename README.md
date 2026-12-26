@@ -98,6 +98,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). The UI uses
 - [Security baseline](docs/SECURITY.md)
 - [Deployment readiness checklist](docs/DEPLOYMENT-CHECKLIST.md)
 - [Local demo and verification runbook](docs/DEMO-RUNBOOK.md)
+- [Three-minute hackathon demo script](docs/DEMO-SCRIPT.md)
 - [SENTINEL investigation protocol](docs/SENTINEL.md)
 - [Roadmap](docs/ROADMAP.md)
 - [API setup](backend/README.md)
