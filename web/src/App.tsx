@@ -298,13 +298,14 @@ function OperationsDesk() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order update failed') }
   }
   return <div className="shell">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="rail">
       <div className="mark">R<span>.</span></div>
       <div className="rail-rule" />
       <div className="rail-index"><span>FIELD</span><b>01</b><i/></div>
       <div className="rail-bottom"><span className="avatar">OP</span></div>
     </aside>
-    <main className="main">
+    <main className="main" id="main-content" tabIndex={-1}>
       <header className="topbar">
         <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div><a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
         <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
@@ -350,7 +351,7 @@ function OperationsDesk() {
         <div className="list-panel">
           <div className="section-head"><div><div className="eyebrow">02 / INTAKE QUEUE</div><h2>Reports <span className="count">{filtered.length}</span></h2></div><button className="icon-button" onClick={refresh} aria-label="Refresh"><RefreshCw size={15}/></button></div>
           <div className="toolbar"><div className="search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a report or place"/></div><div className="filter-wrap"><Filter size={14}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option><option value="received">Received</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="in_progress">In progress</option><option value="awaiting_verification">Verify</option><option value="verified">Verified</option></select></div></div>
-          {error && <div className="notice">{error}</div>}
+          {error && <div className="notice" role="alert" aria-live="polite">{error}</div>}
           <div className="report-list">
             {loading ? <div className="empty">Loading the queue…</div> : filtered.length === 0 ? <div className="empty">No reports match this view.</div> : filtered.map((r,i)=><button key={r.id} className={'report-row '+(selected?.id===r.id?'chosen':'')} onClick={()=>setSelected(r)}>
               <div className="row-index">{String(i+1).padStart(2,'0')}</div><div className="row-main"><div className="row-title">{r.title}</div><div className="row-meta">{r.location_label} <span>·</span> {r.category}</div></div><div className="row-end"><span className={'status status-'+r.status}>{label(r.status)}</span><small>{time(r.created_at)}</small></div><ChevronRight size={15} className="chevron"/>
@@ -419,7 +420,7 @@ function PublicReportPage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Submission failed. Please try again.') }
     finally { setSending(false) }
   }
-  return <main className="public-page"><header className="public-header"><a href="/" className="public-brand">RELAY<span>.</span></a><span>FIELD REPORTING / 01</span><a href="/">OPERATIONS DESK ↗</a></header>
+  return <><a className="skip-link" href="#public-main">Skip to report form</a><main className="public-page" id="public-main" tabIndex={-1}><header className="public-header"><a href="/" className="public-brand">RELAY<span>.</span></a><span>FIELD REPORTING / 01</span><a href="/">OPERATIONS DESK ↗</a></header>
     <section className="public-intro"><div className="eyebrow">CAMPUS NETWORK / PUBLIC INTAKE</div><h1>Tell us what<br/><em>you noticed.</em></h1><p>Submit an observation for the campus operations team to review. Describe what you saw, where it happened, and when relevant. You do not need to identify a cause.</p></section>
     {receipt ? <section className="public-receipt"><div className="eyebrow">REPORT RECEIVED</div><h2>Thank you. It is in the queue.</h2><p>Your reference is <b>{receipt.id.slice(0,8).toUpperCase()}</b>. Keep this reference if you need to discuss the report with the operations team.</p><p className="public-disclaimer">Submission records an observation. It does not mean the issue has been independently verified or that a response time is guaranteed.</p><button className="primary" onClick={()=>{setReceipt(null);setForm({title:'',description:'',category:'Facilities',location_label:''})}}>Submit another report</button></section> : <form className="public-form" onSubmit={submit}>
       <label>WHAT HAPPENED?<input required minLength={5} maxLength={120} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="A short description"/></label>
@@ -429,8 +430,7 @@ function PublicReportPage() {
       {error && <p className="public-error" role="alert">{error}</p>}<button className="primary" type="submit" disabled={sending}>{sending?'Submitting…':'Submit report'} <ArrowUpRight size={15}/></button>
     </form>}
     <footer className="public-footer"><span>RELAY / REPORT → REVIEW → VERIFY</span><span>OBSERVATIONS ARE REVIEWED BY PEOPLE.</span></footer>
-  </main>
-}
+  </main></>
 
 export default function App() {
   return window.location.pathname === '/report' ? <PublicReportPage/> : <OperationsDesk/>
