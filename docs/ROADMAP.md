@@ -27,7 +27,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Work-order changes and hand-offs written to the parent report audit history
 - [x] Assign work orders to configured staff IDs with server-side eligibility checks
 - [x] Staff workload summaries for active, blocked, overdue and unassigned work
-- [ ] Workload-aware assignment suggestions and notification hand-offs
+- [ ] Workload-aware assignment suggestions
+- [x] Recipient-scoped in-app notifications for assignment and reassignment
 
 ## Milestone 2 — operations workspace
 - [x] Editorial field-operations interface
@@ -63,6 +64,6 @@ RELAY is being built as a human-led operations system. The interface should make
 
 ## Release gates
 
-The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, authenticated assignees, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, advanced bot mitigation/WAF, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
+The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, database-managed staff accounts, token expiry/MFA, production-grade evidence storage, malware scanning, retention and privacy review, backup/recovery, advanced bot mitigation/WAF, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
 
 Do not mark a checkbox complete until implementation and reproducible test evidence exist.
