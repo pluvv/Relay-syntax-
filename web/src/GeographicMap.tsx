@@ -71,8 +71,9 @@ export default function GeographicMap({ points, onSelectReport }: Props) {
         markerElement.setAttribute('tabindex', '0')
         markerElement.setAttribute('aria-label', `Open case: ${point.title}, ${point.location_label}, ${point.status.replace(/_/g, ' ')}`)
         markerElement.addEventListener('keydown', event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
+          const keyboardEvent = event as KeyboardEvent
+          if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
+            keyboardEvent.preventDefault()
             select()
             marker.openPopup()
           }
