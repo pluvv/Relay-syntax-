@@ -28,9 +28,3 @@ def test_shared_metadata_alone_does_not_create_a_lead():
     candidate = make_report("Broken ceiling light", "The corridor light fitting has stopped working.")
     assert suggest_related(source, [candidate]) == []
 
-
-def test_same_building_and_category_are_only_weak_support():
-    source = make_report("Leaking pipe above corridor", "Water is dripping from a damaged pipe.")
-    candidate = make_report("Broken ceiling light", "The corridor light fitting has stopped working.")
-    result = suggest_related(source, [candidate])
-    assert result == []
