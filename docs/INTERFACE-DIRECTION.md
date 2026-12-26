@@ -6,11 +6,11 @@ RELAY is a field-operations and accountability system. It is not a generic AI as
 
 ## Home experience
 
-The default route opens the RELAY command centre rather than the operations register. It uses an original abstract energy-core illustration: a luminous central lens, paired cyan and amber orbital markers, rotating instrument rings and state-driven illumination. It is not a reproduction of a film character, logo or asset.
+The default route opens the RELAY command centre rather than the operations register. It uses an original abstract energy-core illustration: a luminous central lens, electric-blue optics, warm-gold counter-orbits, a luminous central lens, rotating instrument rings and state-driven illumination. It is not a reproduction of a film character, logo or asset.
 
 The presence has four states:
 - **Standby:** restrained orbital movement.
-- **Receiving command:** brighter cyan pulse.
+- **Receiving command:** brighter electric-blue pulse.
 - **Routing request:** accelerated amber analysis treatment.
 - **Response ready:** a short, brighter response state.
 
@@ -38,7 +38,7 @@ The operations desk remains a separate workspace and retains the existing API-ba
 
 ## Operational visual language
 
-- **Editorial register:** warm mineral paper, charcoal ink, quiet olive and clay status colours, hairline dividers, restrained type hierarchy.
+- **Editorial register:** warm mineral paper, charcoal ink, quiet olive and clay status colours in the operations register; deep midnight blue, electric cyan and warm gold in the command-centre presence, hairline dividers, restrained type hierarchy.
 - **Operational density:** compact registers, clear identifiers, timestamps, locations and status labels. Whitespace separates work areas rather than decorating empty cards.
 - **Field-oriented vocabulary:** intake, site register, service flow, case record, hand-off, verification. Avoid assistant-centric labels and AI marketing copy.
 - **No fabricated geography:** a map uses only recorded, reviewable coordinates.
@@ -47,8 +47,8 @@ The operations desk remains a separate workspace and retains the existing API-ba
 
 ## Accessibility and verification
 
-The command centre supports keyboard submission, an Escape-to-close navigation pop-up, visible focus styling from the shared interface, responsive narrow-screen layout and reduced-motion preferences. Browser end-to-end checks cover the home screen, command routing, pop-up navigation, mobile overflow and existing operations flows. A full WCAG contrast, screen-reader and keyboard audit remains outstanding.
+The command centre supports keyboard submission, an Escape-to-close navigation pop-up, contained Tab and Shift+Tab focus, focus restoration on close, visible focus styling, responsive narrow-screen layout and reduced-motion preferences. Browser end-to-end checks cover the home screen, command routing, pop-up navigation, mobile overflow and existing operations flows. A full WCAG contrast, screen-reader and keyboard audit remains outstanding.
 
 ## Current boundary
 
-The command centre is an interactive navigation surface, not a replacement for the operations desk. The orb is a custom CSS instrument illustration, not an embedded image. The deterministic console is intentionally limited until real conversational services are implemented and independently tested.
+The command centre uses a distinct midnight-blue, electric-cyan and warm-gold energy-core visual identity. The operations register retains its quieter mineral-paper field-register palette. The command centre is an interactive navigation surface, not a replacement for the operations desk. The orb is a custom CSS instrument illustration, not an embedded image. The deterministic console is intentionally limited until real conversational services are implemented and independently tested.
