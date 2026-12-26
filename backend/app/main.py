@@ -336,7 +336,21 @@ def change_work_order_status(order_id: UUID, payload: WorkOrderStatusChange, sta
         validate_work_order_transition(order.status, payload.status)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return store.change_work_order_status(order, payload.status, payload.note, actor=staff['actor'])
+    updated = store.change_work_order_status(order, payload.status, payload.note, actor=staff['actor'])
+    if payload.status in {WorkOrderStatus.BLOCKED, WorkOrderStatus.COMPLETED}:
+        notification_kind = "work_blocked" if payload.status == WorkOrderStatus.BLOCKED else "work_completed"
+        notification_title = "Work is blocked" if payload.status == WorkOrderStatus.BLOCKED else "Work marked complete"
+        notification_body = (f"{updated.title} is blocked and needs coordinator attention."
+                             if payload.status == WorkOrderStatus.BLOCKED
+                             else f"{updated.title} is marked complete and awaits separate report verification.")
+        for member in staff_directory():
+            if member["role"] in {"coordinator", "admin"} and member["staff_id"] != staff["staff_id"]:
+                store.create_notification(StaffNotification(
+                    recipient_staff_id=member["staff_id"], actor=staff["actor"],
+                    kind=notification_kind, title=notification_title, body=notification_body,
+                    report_id=updated.report_id, work_order_id=updated.id
+                ))
+    return updated
 
 
 @app.post("/api/reports/{report_id}/verify", response_model=Report)
