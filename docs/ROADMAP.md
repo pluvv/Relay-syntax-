@@ -17,7 +17,7 @@
 ## Milestone 2 — operations workspace
 - [ ] Editorial, map-led command interface
 - [ ] Location and time-based filtering
-- [ ] Investigation timeline
+- [x] SENTINEL v0 explainable investigation brief (deterministic signals; no causal claims)\n- [ ] Investigation timeline
 - [ ] Accessible public reporting flow
 - [ ] Seeded campus scenario for repeatable demos
 
