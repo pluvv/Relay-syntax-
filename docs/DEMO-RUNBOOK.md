@@ -30,15 +30,15 @@ PowerShell window 2:
     cd C:\RELAY
     .\relay.ps1 web
 
-Open http://localhost:5173. In local development with no configured staff tokens, RELAY uses a demo administrator. Open http://localhost:5173/report to test public intake. API documentation is at http://127.0.0.1:8000/docs.
+Open http://localhost:5173. The default screen is the RELAY command centre. Its animated core is an interface presence, not a live voice or AI service. The text console currently routes a small set of navigation commands; for example, enter “show me the map” to open geographic intelligence. The Explore pop-up provides direct access to the other modules. In local development with no configured staff tokens, RELAY uses a demo administrator. Open http://localhost:5173/report to test public intake. API documentation is at http://127.0.0.1:8000/docs.
 
 ## 4. Demonstration sequence
 
-1. Open the operations desk and inspect the five synthetic reports.
+1. From the command centre, open the operations desk using **Enter operations** or **Explore → Operations desk**. Inspect the five synthetic reports. The **Command centre** return control takes you back to the home screen.
 2. Select the two north-block reports. Review related-report suggestions and SENTINEL signals; explain that these are leads, not proof of a shared cause.
 3. Inspect the seeded work orders in the coordination queue. Start one, block it, resume it, and complete it. Completing a work order does not verify the parent report.
 4. Review the operational attention panel. It separates reports that have not been updated within the selected inactivity window from work orders past their due timestamps. These are triage signals, not contractual SLA breaches or staff performance scores.
-5. Create a synthetic report from /report. Return to the operations desk and refresh to see the new record.
+5. Create a synthetic report from /report. Return to the command centre, enter the operations desk and refresh to see the new record.
 6. Select a report and record a GPS coordinate with a source note and optional accuracy. The geographic register should show it; open the case map and confirm the pin. Do not use guessed coordinates.
 7. Move a report through review, acceptance and in-progress stages until it awaits verification.
 8. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Downloads require staff authentication.
