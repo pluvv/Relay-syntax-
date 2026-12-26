@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import re
+from datetime import datetime, timezone
 from typing import Callable
 from fastapi import Depends, Header, HTTPException
 
@@ -31,6 +32,16 @@ def _configured_tokens() -> dict:
         if (profile.get("role") not in VALID_ROLES or not isinstance(profile.get("actor"), str)
                 or not 1 <= len(profile["actor"].strip()) <= 80):
             raise HTTPException(status_code=503, detail="Staff token profile requires actor and valid role")
+        expires_at = profile.get("expires_at")
+        if expires_at is not None:
+            if not isinstance(expires_at, str):
+                raise HTTPException(status_code=503, detail="Staff token expiry must be an ISO-8601 timestamp")
+            try:
+                expiry = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise HTTPException(status_code=503, detail="Staff token expiry must be an ISO-8601 timestamp") from exc
+            if expiry.tzinfo is None or expiry.utcoffset() is None:
+                raise HTTPException(status_code=503, detail="Staff token expiry must include a timezone")
         staff_id = profile.get("staff_id")
         if staff_id is not None and (not isinstance(staff_id, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}", staff_id)):
             raise HTTPException(status_code=503, detail="Staff IDs must be 2-64 letters, numbers, underscores or hyphens")
@@ -38,6 +49,14 @@ def _configured_tokens() -> dict:
     if len(ids) != len(set(ids)):
         raise HTTPException(status_code=503, detail="Each staff member must have a unique staff_id")
     return parsed
+
+
+def _profile_expired(profile: dict) -> bool:
+    value = profile.get("expires_at")
+    if value is None:
+        return False
+    expiry = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return expiry <= datetime.now(timezone.utc)
 
 
 def current_staff(authorization: str | None = Header(default=None)) -> dict:
@@ -50,7 +69,7 @@ def current_staff(authorization: str | None = Header(default=None)) -> dict:
     if scheme.lower() != "bearer" or not supplied:
         raise HTTPException(status_code=401, detail="Staff bearer token required")
     for token, profile in configured.items():
-        if hmac.compare_digest(token, supplied):
+        if hmac.compare_digest(token, supplied) and not _profile_expired(profile):
             staff_id = profile.get("staff_id") or re.sub(r"[^a-z0-9]+", "-", profile["actor"].strip().lower()).strip("-")[:64]
             return {"staff_id": staff_id, "actor": profile["actor"], "role": profile["role"], "demo": False}
     raise HTTPException(status_code=401, detail="Invalid staff token")
@@ -74,6 +93,8 @@ def staff_directory() -> list[dict]:
         return [{"staff_id": "demo-operator", "actor": "demo-operator", "role": "admin", "assignable": True, "demo": True}]
     members = []
     for profile in configured.values():
+        if _profile_expired(profile):
+            continue
         staff_id = profile.get("staff_id") or re.sub(r"[^a-z0-9]+", "-", profile["actor"].strip().lower()).strip("-")[:64]
         members.append({"staff_id": staff_id, "actor": profile["actor"], "role": profile["role"],
                         "assignable": profile["role"] in {"admin", "coordinator", "operator"}, "demo": False})
