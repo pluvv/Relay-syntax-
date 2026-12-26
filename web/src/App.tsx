@@ -19,6 +19,7 @@ export default function App() {
   const [selected, setSelected] = useState<Report | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [siteFilter, setSiteFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [online, setOnline] = useState(false)
   const [showForm, setShowForm] = useState(false)
@@ -59,10 +60,24 @@ export default function App() {
     fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()).then(d => setAudit(Array.isArray(d) ? d : [])).catch(() => setAudit([]))
   }, [selected, online])
 
+  const siteGroups = useMemo(() => {
+    const groups = new Map<string, number>()
+    reports.forEach(report => groups.set(report.location_label, (groups.get(report.location_label) ?? 0) + 1))
+    return Array.from(groups.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  }, [reports])
   const filtered = useMemo(() => reports.filter(r =>
     (filter === 'all' || r.status === filter) &&
+    (siteFilter === 'all' || r.location_label === siteFilter) &&
     (r.title + r.location_label + r.category).toLowerCase().includes(query.toLowerCase())
-  ), [reports, filter, query])
+  ), [reports, filter, siteFilter, query])
+  const workflowStages = [
+    { label: 'INCOMING', status: 'received' },
+    { label: 'REVIEW', status: 'under_review' },
+    { label: 'ACCEPTED', status: 'accepted' },
+    { label: 'IN MOTION', status: 'in_progress' },
+    { label: 'VERIFY', status: 'awaiting_verification' },
+  ]
+  const dateStamp = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase()
   const counts = { open: reports.filter(r => !['verified','rejected'].includes(r.status)).length, review: reports.filter(r => ['received','under_review'].includes(r.status)).length, verify: reports.filter(r => r.status === 'awaiting_verification').length }
 
   async function submit(e: FormEvent) {
@@ -133,29 +148,39 @@ export default function App() {
     <aside className="rail">
       <div className="mark">R<span>.</span></div>
       <div className="rail-rule" />
-      <div className="rail-icon active" aria-hidden="true"><Command size={18}/></div>
-      <div className="rail-icon" aria-hidden="true"><Activity size={18}/></div>
-      <div className="rail-icon" aria-hidden="true"><Crosshair size={18}/></div>
+      <div className="rail-index"><span>FIELD</span><b>01</b><i/></div>
       <div className="rail-bottom"><span className="avatar">OP</span></div>
     </aside>
     <main className="main">
       <header className="topbar">
         <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div>
-        <div className="top-right"><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">26 DEC 2026</span></div>
+        <div className="top-right"><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
       <section className="intro">
-        <div><div className="eyebrow">CAMPUS NETWORK <span>—</span> OPERATIONS DESK</div><h1>Good morning.<br/><em>What needs attention?</em></h1><p className="subhead">A shared view of incoming reports, emerging patterns, and work in motion.</p></div>
+        <div><div className="eyebrow">CAMPUS NETWORK <span>—</span> OPERATIONS DESK / 01</div><h1>The work,<br/><em>in plain sight.</em></h1><p className="subhead">One working record of what was reported, what changed, and what still needs doing.</p></div>
         <button className="primary" onClick={() => setShowForm(true)}><Plus size={16}/> New report</button>
       </section>
       <section className="metrics">
         <div className="metric"><div className="metric-label">ACTIVE REPORTS <ArrowUpRight size={13}/></div><strong>{counts.open.toString().padStart(2,'0')}</strong><small>Not yet verified or rejected</small></div>
         <div className="metric"><div className="metric-label">NEEDS REVIEW <CircleDot size={13}/></div><strong>{counts.review.toString().padStart(2,'0')}</strong><small>Awaiting coordinator attention</small></div>
         <div className="metric"><div className="metric-label">VERIFY OUTCOME <ShieldCheck size={13}/></div><strong>{counts.verify.toString().padStart(2,'0')}</strong><small>Work reported as completed</small></div>
-        <div className="metric metric-note"><div className="metric-label">NETWORK SIGNAL <Signal size={13}/></div><strong className="signal-text">Patterns emerge<br/>from proximity.</strong><small>Related reports are leads, not proof.</small></div>
+        <div className="metric metric-note"><div className="metric-label">NETWORK SIGNAL <Signal size={13}/></div><strong className="signal-text">Report → Review<br/>→ Verify.</strong><small>Every hand-off leaves a record.</small></div>
+      </section>
+      <section className="operations-strip">
+        <div className="workflow-board">
+          <div className="section-head"><div><div className="eyebrow">01A / SERVICE FLOW</div><h2>Work in the system</h2></div><span className="board-note">SELECT A STAGE TO FILTER</span></div>
+          <div className="stage-track">{workflowStages.map((stage,i)=><button key={stage.status} className={'stage-cell '+(filter===stage.status?'stage-active':'')} onClick={()=>{setFilter(filter===stage.status?'all':stage.status);setSiteFilter('all')}}><span className="stage-no">0{i+1}</span><b>{stage.label}</b><strong>{reports.filter(r=>r.status===stage.status).length.toString().padStart(2,'0')}</strong><i/></button>)}</div>
+          <div className="flow-caption"><span>OPEN WORK <b>{counts.open.toString().padStart(2,'0')}</b></span><span>AWAITING VERIFICATION <b>{counts.verify.toString().padStart(2,'0')}</b></span><span>NO AUTOMATIC CLOSURE</span></div>
+        </div>
+        <div className="site-board">
+          <div className="section-head"><div><div className="eyebrow">01B / SITE REGISTER</div><h2>Where it is happening</h2></div><button className="text-control" onClick={()=>setSiteFilter('all')}>CLEAR</button></div>
+          <div className="site-list">{siteGroups.length ? siteGroups.map(([site,total],i)=><button key={site} className={'site-row '+(siteFilter===site?'site-selected':'')} onClick={()=>setSiteFilter(siteFilter===site?'all':site)}><span className="site-no">0{i+1}</span><span className="site-name">{site}</span><span className="site-count">{total.toString().padStart(2,'0')}</span></button>) : <p className="muted">Locations will appear as reports arrive.</p>}</div>
+          <div className="site-foot"><span>{siteGroups.length} LOCATIONS SHOWN</span><span>BASED ON REPORTED LABELS</span></div>
+        </div>
       </section>
       <section className="workarea">
         <div className="list-panel">
-          <div className="section-head"><div><div className="eyebrow">01 / INTAKE QUEUE</div><h2>Reports <span className="count">{filtered.length}</span></h2></div><button className="icon-button" onClick={refresh} aria-label="Refresh"><RefreshCw size={15}/></button></div>
+          <div className="section-head"><div><div className="eyebrow">02 / INTAKE QUEUE</div><h2>Reports <span className="count">{filtered.length}</span></h2></div><button className="icon-button" onClick={refresh} aria-label="Refresh"><RefreshCw size={15}/></button></div>
           <div className="toolbar"><div className="search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a report or place"/></div><div className="filter-wrap"><Filter size={14}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option><option value="received">Received</option><option value="under_review">Under review</option><option value="accepted">Accepted</option><option value="in_progress">In progress</option><option value="awaiting_verification">Verify</option><option value="verified">Verified</option></select></div></div>
           {error && <div className="notice">{error}</div>}
           <div className="report-list">
@@ -163,12 +188,12 @@ export default function App() {
               <div className="row-index">{String(i+1).padStart(2,'0')}</div><div className="row-main"><div className="row-title">{r.title}</div><div className="row-meta">{r.location_label} <span>·</span> {r.category}</div></div><div className="row-end"><span className={'status status-'+r.status}>{label(r.status)}</span><small>{time(r.created_at)}</small></div><ChevronRight size={15} className="chevron"/>
             </button>)}
           </div>
-          <div className="list-foot"><span>SHOWING {filtered.length} OF {reports.length}</span><span>ORDERED BY RECENT</span></div>
+          <div className="list-foot"><span>{siteFilter === 'all' ? 'ALL SITES' : siteFilter.toUpperCase()}</span><span>SHOWING {filtered.length} / {reports.length} · NEWEST FIRST</span></div>
         </div>
         <aside className="detail-panel">
-          <div className="eyebrow">02 / CASE DETAIL</div>
+          <div className="eyebrow">03 / CASE RECORD</div>
           {selected ? <><div className="detail-top"><span className="case-id">CASE / {selected.id.slice(0,8).toUpperCase()}</span><span className={'status status-'+selected.status}>{label(selected.status)}</span></div><h2 className="detail-title">{selected.title}</h2><p className="detail-description">{selected.description}</p><div className="detail-facts"><div><small>REPORTED LOCATION</small><b>{selected.location_label}</b></div><div><small>CATEGORY</small><b>{selected.category}</b></div><div><small>RECEIVED</small><b>{time(selected.created_at)}</b></div></div>
-            <div className="detail-section"><div className="eyebrow">POTENTIAL CONNECTIONS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
+            <div className="detail-section"><div className="eyebrow">RELATED RECORDS / TEXTUAL LEADS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">SENTINEL / INVESTIGATION</div>{investigation?.leads?.length ? <><p className="muted">{investigation.summary} {investigation.notice}</p>{investigation.leads.slice(0,3).map((lead:any)=><div className="lead-card" key={lead.report_id}><div className="related"><span>↳</span><div><b>{lead.title}</b><small>{lead.evidence.join(' · ')}</small><small>{lead.interpretation}</small></div><strong>{Math.round(lead.score*100)}<small> signal</small></strong></div><div className="lead-actions"><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('related')}}>Confirm relationship</button><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('not_related')}}>Dismiss lead</button></div></div>)}{reviewTarget && <form className="review-form" onSubmit={submitRelationshipReview}><div className="eyebrow">{reviewDecision === 'related' ? 'CONFIRM RELATIONSHIP' : 'DISMISS SUGGESTION'}</div><p className="muted">{reviewTarget.title}</p><label>Coordinator rationale<textarea required minLength={20} maxLength={1000} rows={3} value={reviewRationale} onChange={e=>setReviewRationale(e.target.value)} placeholder="Explain what you reviewed and why this decision was made."/></label><div className="review-buttons"><button type="button" onClick={()=>setReviewTarget(null)}>Cancel</button><button className="primary" type="submit">Save review</button></div></form>}<p className="muted">Scores are heuristic signals, not probabilities. Human decisions are recorded separately; original reports are never merged.</p></> : <p className="muted">No investigation leads available. SENTINEL only surfaces explainable overlaps; it does not infer proof or root cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">HUMAN REVIEW RECORD</div>{relationshipReviews.length ? relationshipReviews.map((item:any)=><div className="history-event" key={item.id}><span className="history-dot"/><div><b>{item.decision === 'related' ? 'Relationship confirmed' : 'Suggestion dismissed'}</b><small>{item.rationale}</small><small>{item.actor} · {time(item.created_at)}</small></div></div>) : <p className="muted">No coordinator relationship decisions recorded.</p>}</div>
             <div className="detail-section"><div className="eyebrow">CASE HISTORY</div>{audit.length ? audit.map((event,i)=><div className="history-event" key={event.id}><span className="history-dot"/><div><b>{event.event_type.replace(/\./g,' ')}</b><small>{event.detail}</small><small>{event.actor} · {time(event.created_at)}</small></div></div>) : <p className="muted">No persisted activity history available for this sample.</p>}</div>
@@ -176,7 +201,7 @@ export default function App() {
           </> : <div className="empty-detail"><Crosshair size={25}/><p>Select a report to inspect its history and possible connections.</p></div>}
         </aside>
       </section>
-      <footer><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>BUILT AROUND EVIDENCE, NOT ASSUMPTIONS.</span></footer>
+      <footer><span>RELAY / FIELD OPERATIONS REGISTER</span><span>PEOPLE DECIDE. THE RECORD REMAINS.</span></footer>
     </main>
     {showForm && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={submit}><div className="modal-head"><div><div className="eyebrow">NEW INTAKE / 01</div><h2>Submit a report</h2></div><button type="button" className="icon-button" onClick={()=>setShowForm(false)}><X size={18}/></button></div><label>SHORT TITLE<input required minLength={5} maxLength={120} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="What happened?"/></label><label>DESCRIPTION<textarea required minLength={10} maxLength={4000} rows={4} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe what you observed. Avoid assumptions."/></label><div className="form-grid"><label>CATEGORY<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Facilities</option><option>Accessibility</option><option>Safety</option><option>Equipment</option><option>Sanitation</option><option>Other</option></select></label><label>LOCATION<input required minLength={2} value={form.location_label} onChange={e=>setForm({...form,location_label:e.target.value})} placeholder="Building, floor, room"/></label></div><div className="form-note">Your report is recorded as received. A submission does not mean the issue has been independently verified.</div><button className="primary wide" type="submit">Submit report <ArrowUpRight size={15}/></button></form></div>}
   </div>
