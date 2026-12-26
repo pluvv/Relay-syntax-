@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
 type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; due_at: string | null; status: string; created_at: string; updated_at: string; report_title?: string; location_label?: string }
+type Evidence = {id:string;report_id:string;original_name:string;media_type:string;size_bytes:number;sha256:string;uploaded_by:string;created_at:string}
 type Report = {
   id: string; title: string; description: string; category: string;
   location_label: string; status: string; created_at: string;
@@ -35,6 +36,8 @@ function OperationsDesk() {
   const [related, setRelated] = useState<any[]>([])
   const [investigation, setInvestigation] = useState<any>(null)
   const [audit, setAudit] = useState<any[]>([])
+  const [evidence, setEvidence] = useState<Evidence[]>([])
+  const [uploadingEvidence, setUploadingEvidence] = useState(false)
   const [verificationKind, setVerificationKind] = useState('on_site_inspection')
   const [verificationDetails, setVerificationDetails] = useState('')
   const [reviewTarget, setReviewTarget] = useState<any>(null)
@@ -66,11 +69,12 @@ function OperationsDesk() {
   useEffect(() => { refresh() }, [refresh])
 
   useEffect(() => {
-    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); setWorkOrders([]); return }
+    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); setWorkOrders([]); setEvidence([]); return }
     apiFetch('/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
     apiFetch('/api/reports/' + selected.id + '/investigation').then(r => r.json()).then(d => setInvestigation(d)).catch(() => setInvestigation(null))
     apiFetch('/api/reports/' + selected.id + '/relationships').then(r => r.json()).then(d => setRelationshipReviews(Array.isArray(d) ? d : [])).catch(() => setRelationshipReviews([]))
     apiFetch('/api/reports/' + selected.id + '/work-orders').then(r => r.json()).then(d => setWorkOrders(Array.isArray(d) ? d : [])).catch(() => setWorkOrders([]))
+    apiFetch('/api/reports/' + selected.id + '/evidence').then(r => r.ok ? r.json() : []).then(d => setEvidence(Array.isArray(d) ? d : [])).catch(() => setEvidence([]))
   }, [selected, online])
 
   useEffect(() => {
@@ -160,6 +164,34 @@ function OperationsDesk() {
       setVerificationDetails('')
       await refresh()
     } catch (err) { setError(err instanceof Error ? err.message : 'Verification failed') }
+  }
+
+
+  async function uploadEvidence(file?: File) {
+    if (!selected || !file) return
+    if (file.size > 8 * 1024 * 1024) { setError('Evidence files must be 8 MB or smaller.'); return }
+    setUploadingEvidence(true); setError('')
+    try {
+      const body = new FormData(); body.append('file', file)
+      const response = await apiFetch('/api/reports/' + selected.id + '/evidence', {method:'POST', body})
+      if (!response.ok) { const detail = await response.json().catch(()=>({})); throw new Error(detail.detail || 'Evidence upload failed.') }
+      const record = await response.json()
+      setEvidence(current => [record, ...current])
+      const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json())
+      setAudit(Array.isArray(history) ? history : [])
+    } catch (err) { setError(err instanceof Error ? err.message : 'Evidence upload failed') }
+    finally { setUploadingEvidence(false) }
+  }
+
+  async function downloadEvidence(item: Evidence) {
+    try {
+      const response = await apiFetch('/api/evidence/' + item.id + '/download')
+      if (!response.ok) throw new Error('You are not authorised to download this evidence.')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = item.original_name
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Evidence download failed') }
   }
 
   async function createWorkOrder(e: FormEvent) {
@@ -253,8 +285,16 @@ function OperationsDesk() {
                   <button className="primary wide" type="submit">Create work order <ArrowUpRight size={14}/></button></form>}
                 <p className="muted">Completing a work order does not verify or close its parent report. The report still requires separate evidence-gated verification.</p>
               </>}</div>
+
+            <div className="detail-section evidence-section"><div className="section-head"><div><div className="eyebrow">EVIDENCE / ATTACHMENTS</div><h3>Material on record</h3></div><span className="count">{evidence.length}</span></div>
+              {selected.id.startsWith('demo-') ? <p className="muted">Evidence storage is available when the API is connected.</p> : <>
+                {evidence.length ? evidence.map(item => <div className="evidence-row" key={item.id}><div className="evidence-file-mark">{item.media_type === 'application/pdf' ? 'PDF' : 'IMG'}</div><div className="evidence-file-info"><b>{item.original_name}</b><small>{(item.size_bytes/1024).toFixed(1)} KB · {item.uploaded_by} · {time(item.created_at)}</small><small>SHA-256 / {item.sha256.slice(0,16)}…</small></div><button type="button" className="work-action" onClick={()=>downloadEvidence(item)}>Download ↗</button></div>) : <p className="muted">No evidence files have been attached to this case.</p>}
+                <label className="evidence-upload">{uploadingEvidence ? 'STORING EVIDENCE…' : '＋ ATTACH JPEG, PNG OR PDF'}<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" disabled={uploadingEvidence} onChange={e=>{const file=e.target.files?.[0];void uploadEvidence(file);e.currentTarget.value=''}}/></label>
+                <small className="evidence-note">Maximum 8 MB per file. Files are stored privately and downloads require staff authentication. SHA-256 is recorded for integrity reference; it does not prove authenticity.</small>
+              </>}
+            </div>
             <div className="detail-section"><div className="eyebrow">CASE HISTORY</div>{audit.length ? audit.map((event,i)=><div className="history-event" key={event.id}><span className="history-dot"/><div><b>{event.event_type.replace(/\./g,' ')}</b><small>{event.detail}</small><small>{event.actor} · {time(event.created_at)}</small></div></div>) : <p className="muted">No persisted activity history available for this sample.</p>}</div>
-            <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}{selected.status === 'awaiting_verification' && !selected.id.startsWith('demo-') && <form className="verification-form" onSubmit={submitVerification}><div className="eyebrow">RECORD VERIFICATION</div><label>Evidence type<select value={verificationKind} onChange={e=>setVerificationKind(e.target.value)}><option value="on_site_inspection">On-site inspection</option><option value="photo_reference">Photo reference</option><option value="document_reference">Document reference</option><option value="reporter_follow_up">Reporter follow-up</option></select></label><label>What was checked?<textarea required minLength={20} maxLength={2000} rows={3} value={verificationDetails} onChange={e=>setVerificationDetails(e.target.value)} placeholder="Describe the independent check and what it established."/></label><button className="primary wide" type="submit">Record verification <ShieldCheck size={15}/></button><small>Prototype note only. Attachments and verifier accounts are not yet supported.</small></form>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification requires an evidence description.</p></div>
+            <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}{selected.status === 'awaiting_verification' && !selected.id.startsWith('demo-') && <form className="verification-form" onSubmit={submitVerification}><div className="eyebrow">RECORD VERIFICATION</div><label>Evidence type<select value={verificationKind} onChange={e=>setVerificationKind(e.target.value)}><option value="on_site_inspection">On-site inspection</option><option value="photo_reference">Photo reference</option><option value="document_reference">Document reference</option><option value="reporter_follow_up">Reporter follow-up</option></select></label><label>What was checked?<textarea required minLength={20} maxLength={2000} rows={3} value={verificationDetails} onChange={e=>setVerificationDetails(e.target.value)} placeholder="Describe the independent check and what it established."/></label><button className="primary wide" type="submit">Record verification <ShieldCheck size={15}/></button><small>Verification records the authorised reviewer and written findings. Attachments are retained separately in the evidence register; review them before making a decision.</small></form>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification requires an evidence description.</p></div>
           </> : <div className="empty-detail"><Crosshair size={25}/><p>Select a report to inspect its history and possible connections.</p></div>}
         </aside>
       </section>
