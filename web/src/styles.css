@@ -107,3 +107,27 @@
 .verification-evidence label{display:flex;align-items:center;gap:8px;margin:6px 0;font:10px 'DM Sans';color:#686a60}
 .verification-evidence input{accent-color:#7a845c}
 @media(max-width:560px){.evidence-row{align-items:flex-start}.evidence-row .work-action{font-size:8px}.evidence-file-info>small{font-size:7px}}
+
+.geo-register{margin:0 0 24px;padding:22px 24px;background:#e9e8df;border:1px solid #d8d7cd}
+.geo-register-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.geo-register-head h2{margin:5px 0 4px;font:500 22px 'DM Sans';letter-spacing:-.7px;color:#34372f}
+.geo-register-head p{max-width:520px;margin:0;color:#85867b;font:10px/1.6 'DM Sans'}
+.geo-total{font:9px 'DM Mono';letter-spacing:.6px;color:#7b815f;white-space:nowrap}
+.geo-register-list{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.geo-register-item{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid #d4d3c9;background:#f0efe8;text-align:left;color:#44463e;cursor:pointer}
+.geo-register-item:hover,.geo-register-item.active{border-color:#8a906e;background:#f5f4ed}
+.geo-register-item>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.geo-register-item b{font:600 10px 'DM Sans';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.geo-register-item small{font:8px 'DM Mono';color:#8b8d81;overflow-wrap:anywhere}
+.geo-pin{color:#7c855b;font-size:18px}
+.geographic-detail{overflow:hidden}
+.case-map{display:block;width:100%;height:220px;border:0;background:#e5e4dc}
+.geo-meta{display:flex;flex-direction:column;gap:5px;padding:10px 0}
+.geo-meta>b{font:10px 'DM Mono';color:#5c6247}
+.geo-meta>small{font:8px/1.5 'DM Mono';color:#929387}
+.geo-meta>a{align-self:flex-start;margin-top:4px;color:#737b56;font:9px 'DM Mono';text-decoration:none}
+.geo-capture-form{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:13px;background:#eeede6;border:1px solid #d8d7cd}
+.geo-capture-form label{display:flex;flex-direction:column;gap:5px;font:8px 'DM Mono';letter-spacing:.4px;color:#88897d}
+.geo-capture-form input,.geo-capture-form textarea,.geo-capture-form select{width:100%;padding:9px;border:1px solid #d3d2c8;background:#f8f7f1;color:#45473e;font:10px 'DM Sans';outline:none}
+.geo-capture-form small{font:8px/1.6 'DM Mono';color:#929387}
+@media(max-width:760px){.geo-register-list{grid-template-columns:1fr}.geo-register{padding:17px}.geo-register-head{flex-direction:column}}
