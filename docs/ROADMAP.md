@@ -17,14 +17,17 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Verification endpoint requires a structured evidence description
 - [x] Environment-configured bearer-token staff identities and server-side role gates
 - [x] Actor attribution for relationship and work-order audit events
-- [ ] Managed staff directory, token expiry, MFA and revocation service
+- [x] Environment-derived staff directory with stable IDs and token-free read API
+- [ ] Database-managed accounts, token expiry, MFA and revocation service
 - [x] Private JPEG/PNG/PDF evidence upload with size/type checks, authenticated downloads and audit metadata
 - [x] Link selected image/PDF evidence to corresponding verification decisions
 - [ ] Malware scanning, encrypted object storage, retention policy and tested backup/restore
 - [x] Work orders linked to reports, with instructions, free-text assignees and due dates
 - [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
 - [x] Work-order changes and hand-offs written to the parent report audit history
-- [ ] Authenticated staff assignment, workload balancing and notification hand-offs
+- [x] Assign work orders to configured staff IDs with server-side eligibility checks
+- [x] Staff workload summaries for active, blocked, overdue and unassigned work
+- [ ] Workload-aware assignment suggestions and notification hand-offs
 
 ## Milestone 2 — operations workspace
 - [x] Editorial field-operations interface
@@ -42,7 +45,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Separate public report-intake page, independent of staff authentication
 - [x] SQLite-backed public-intake rate limit with HMAC client keys and 429/Retry-After responses\n- [ ] Accessibility audit and end-to-end tests for public reporting flow
 - [ ] Repeatable seeded campus scenario and guided demo
-- [ ] End-to-end browser tests and accessibility checks
+- [x] Public intake browser tests for success receipt and rate-limit error state
+- [ ] Full operations-workflow browser tests and accessibility checks
 
 ## Milestone 3 — measured intelligence
 - [x] Small synthetic relationship-pair benchmark
