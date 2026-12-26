@@ -106,3 +106,8 @@ When an operator, coordinator or admin assigns a work order to another configure
 ## Operations attention feed
 
 `GET /api/operations/attention` returns a staff-authenticated summary of report status counts, active reports not updated within a configurable window, and overdue active work orders with parent report and location context. The `stale_after_hours` query parameter defaults to 72 and accepts 1–720. Staleness is measured from the report's last update; overdue work is measured against its due timestamp. Completed and cancelled work orders are excluded. These are queue-attention signals, not contractual SLA breaches, causal findings or staff performance ratings. The endpoint is a backend feed; the operations desk still needs a dedicated visual treatment for these signals.
+
+
+## Browser origin policy (CORS)
+
+Development defaults to the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. Production defaults to no allowed browser origins until `RELAY_CORS_ORIGINS` is explicitly configured as a comma-separated list of exact HTTPS origins, for example `https://relay.example.org,https://ops.example.org`. Wildcards, paths and non-HTTPS production origins are rejected. CORS is a browser boundary, not authentication; staff endpoints still require valid bearer tokens.
