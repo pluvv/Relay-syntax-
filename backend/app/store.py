@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import UUID
 from .domain import (
     AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now,
-    WorkOrder, WorkOrderCreate, WorkOrderStatus, WorkOrderUpdate,
+    WorkOrder, WorkOrderCreate, WorkOrderStatus, WorkOrderUpdate, EvidenceRecord,
 )
 
 
@@ -17,6 +17,7 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS work_orders (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS evidence_records (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL, storage_name TEXT NOT NULL)")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
@@ -124,3 +125,28 @@ class Store:
             db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
                        (str(event.id), str(order.report_id), event.model_dump_json()))
         return updated
+
+    def add_evidence(self, record: EvidenceRecord, storage_name: str) -> EvidenceRecord:
+        event = AuditEvent(report_id=record.report_id, event_type="evidence.uploaded",
+                           actor=record.uploaded_by,
+                           detail=f"Evidence {record.id} uploaded: {record.original_name} ({record.size_bytes} bytes, SHA-256 {record.sha256})")
+        with self._connect() as db:
+            db.execute("INSERT INTO evidence_records VALUES (?, ?, ?, ?)",
+                       (str(record.id), str(record.report_id), record.model_dump_json(), storage_name))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(record.report_id), event.model_dump_json()))
+        return record
+
+    def evidence_for(self, report_id: UUID) -> list[EvidenceRecord]:
+        with self._connect() as db:
+            rows = db.execute("SELECT payload FROM evidence_records WHERE report_id = ? ORDER BY rowid DESC",
+                              (str(report_id),)).fetchall()
+        return [EvidenceRecord.model_validate_json(row["payload"]) for row in rows]
+
+    def evidence_file(self, evidence_id: UUID):
+        with self._connect() as db:
+            row = db.execute("SELECT payload, storage_name FROM evidence_records WHERE id = ?",
+                             (str(evidence_id),)).fetchone()
+        if row is None:
+            return None
+        return EvidenceRecord.model_validate_json(row["payload"]), row["storage_name"]
