@@ -62,9 +62,11 @@ def staff_workload(staff: dict = Depends(require_roles("viewer", "operator", "co
         workload.append({**member, "active_work_orders": len(active),
                          "blocked_work_orders": sum(order.status.value == "blocked" for order in active),
                          "overdue_work_orders": len(overdue)})
-    unassigned = [order for order in orders if order.assignee_id is None and order.status.value in {"open", "in_progress", "blocked"}]
-    return {"staff": workload, "unassigned_active_work_orders": len(unassigned),
-            "notice": "Workload counts are descriptive, not an automatic performance or capacity judgement."}
+    active_unowned = [order for order in orders if order.assignee_id is None and not order.assignee and order.status.value in {"open", "in_progress", "blocked"}]
+    legacy_labelled = [order for order in orders if order.assignee_id is None and order.assignee and order.status.value in {"open", "in_progress", "blocked"}]
+    return {"staff": workload, "unassigned_active_work_orders": len(active_unowned),
+            "legacy_labelled_active_work_orders": len(legacy_labelled),
+            "notice": "Workload counts are descriptive, not an automatic performance or capacity judgement. Legacy free-text owner labels are not authenticated assignments."}
 
 
 
