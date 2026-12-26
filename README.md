@@ -21,6 +21,7 @@ This is an active hackathon prototype. The repository currently contains:
 - Human-reviewed relationship decisions with required rationale; original reports remain separate.
 - An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
 - React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue, case record and cross-case coordination register.
+- Standalone public report intake at /report, separated from the staff operations desk and without exposing internal case listings.
 - Work-order queue with status, owner-text and overdue filters, parent-case context, and direct case navigation.
 - Product, architecture, security, and staged roadmap documents.
 
