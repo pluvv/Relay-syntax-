@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 import re
+import math
 from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -71,6 +72,44 @@ def record_report_location(report_id: UUID, payload: LocationUpdate,
     return store.update_report_location(report, payload.latitude, payload.longitude,
                                         payload.accuracy_m, payload.method,
                                         payload.source_note, actor=staff["actor"])
+
+
+
+def geographic_distance_m(lat_a: float, lon_a: float, lat_b: float, lon_b: float) -> float:
+    earth_radius_m = 6371000
+    phi_a, phi_b = math.radians(lat_a), math.radians(lat_b)
+    delta_phi = math.radians(lat_b - lat_a)
+    delta_lambda = math.radians(lon_b - lon_a)
+    haversine = math.sin(delta_phi / 2) ** 2 + math.cos(phi_a) * math.cos(phi_b) * math.sin(delta_lambda / 2) ** 2
+    return 2 * earth_radius_m * math.asin(min(1.0, math.sqrt(haversine)))
+
+
+@app.get("/api/locations/proximity")
+def location_proximity(radius_m: float = 100,
+                       staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    if radius_m < 10 or radius_m > 1000:
+        raise HTTPException(status_code=422, detail="Proximity radius must be between 10 and 1000 metres")
+    points = [report for report in store.list_reports()
+              if report.latitude is not None and report.longitude is not None]
+    pairs = []
+    for index, first in enumerate(points):
+        for second in points[index + 1:]:
+            distance = geographic_distance_m(first.latitude, first.longitude,
+                                             second.latitude, second.longitude)
+            if distance <= radius_m:
+                pairs.append({
+                    "first": {"report_id": str(first.id), "title": first.title,
+                              "location_label": first.location_label, "status": first.status.value},
+                    "second": {"report_id": str(second.id), "title": second.title,
+                               "location_label": second.location_label, "status": second.status.value},
+                    "distance_m": round(distance, 1), "radius_m": radius_m
+                })
+    pairs.sort(key=lambda item: item["distance_m"])
+    return {
+        "method": "haversine-distance-v1", "radius_m": radius_m,
+        "notice": "Geographic proximity is a review lead only. It does not establish a shared incident, cause or responsibility.",
+        "pairs": pairs
+    }
 
 
 @app.get("/api/locations")
