@@ -23,7 +23,7 @@ This is an active hackathon prototype. The repository currently contains:
 - React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue and case record.
 - Product, architecture, security, and staged roadmap documents.
 
-Not yet implemented: authentication/roles, actual evidence-file storage and review, work orders, real maps, production deployment, and a measured real-world AI benchmark suite. Verification currently records a structured evidence description only; it does not authenticate the verifier or validate an uploaded artefact. Do not use this prototype for emergency response or unattended operations.
+Not yet implemented: authentication/roles, actual evidence-file storage and review, real maps, production deployment, and a measured real-world AI benchmark suite. Work-order assignees are currently free-text labels, not authenticated staff accounts. Work-order completion does not close or verify the parent report. Verification currently records a structured evidence description only; it does not authenticate the verifier or validate an uploaded artefact. Do not use this prototype for emergency response or unattended operations.
 
 ## Run locally
 
