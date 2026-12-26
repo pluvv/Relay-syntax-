@@ -138,6 +138,7 @@ function OperationsDesk() {
       if (!response.ok) { const body=await response.json().catch(()=>({})); throw new Error(body.detail || 'Assignment could not be updated.') }
       const updated = await response.json()
       setWorkOrders(current=>current.map(item=>item.id===updated.id?updated:item))
+      setAssignmentSuggestions(current=>{const next={...current};delete next[order.id];return next})
       const [queue,inbox] = await Promise.all([apiFetch('/api/work-orders').then(r=>r.ok?r.json():[]),apiFetch('/api/notifications').then(r=>r.ok?r.json():null)])
       setQueueOrders(Array.isArray(queue)?queue:[])
       setNotifications(Array.isArray(inbox?.items)?inbox.items:[])
