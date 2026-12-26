@@ -19,7 +19,7 @@ from .auth import current_staff, require_roles
 
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 EVIDENCE_DIR = Path(os.getenv("RELAY_EVIDENCE_DIR", "relay-private-evidence")).resolve()
-ALLOWED_EVIDENCE = {"image/jpeg": (".jpg", b"\\xff\\xd8\\xff"), "image/png": (".png", b"\\x89PNG\\r\\n\\x1a\\n"), "application/pdf": (".pdf", b"%PDF-")}
+ALLOWED_EVIDENCE = {"image/jpeg": (".jpg", b"\xff\xd8\xff"), "image/png": (".png", b"\x89PNG\r\n\x1a\n"), "application/pdf": (".pdf", b"%PDF-")}
 
 app = FastAPI(title="RELAY API", version="0.3.0", description="Evidence-led operational reporting prototype")
 app.add_middleware(
