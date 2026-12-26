@@ -44,6 +44,8 @@ Open http://localhost:5173. In local development with no configured staff tokens
 8. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Downloads require staff authentication.
 9. For photo-reference verification, select an attached image. For document-reference verification, select an attached PDF. Enter written findings and submit verification. Inspect the audit history for the actor and evidence reference.
 10. Try verification without selecting the required matching attachment; the API should reject it.
+11. As the coordinator, open an active work order and choose **Suggest an owner**. Review active, blocked and overdue counts, then manually assign only after checking skills, availability and location. The suggestion is not an automatic assignment.
+12. Create a database backup and a separate evidence archive using the commands in `backend/README.md`; restore each to new paths and verify the restored files before changing any live configuration.
 
 ## 5. Test configured staff identities and notifications
 
@@ -71,10 +73,10 @@ The first command runs backend tests, the synthetic relationship benchmark and f
 - Static bearer tokens have no expiry, MFA, password login or managed revocation. Membership changes require restarting the API with updated configuration.
 - Public intake is unauthenticated and uses a basic SQLite fixed-window rate limit. It is not CAPTCHA, bot detection or a WAF; trusted reverse-proxy handling must be configured separately if deployed behind a proxy.
 - Notifications are in-app only. There is no email, SMS, browser push or guaranteed real-time delivery.
-- Evidence is stored on the local filesystem. Malware scanning, encrypted object storage, retention/deletion enforcement, storage quotas and tested backups are not implemented.
+- Evidence is stored on the local filesystem. Manual database/evidence backup and restore utilities exist, but scheduled backups, encryption, malware scanning, retention/deletion enforcement, storage quotas and a coordinated full restore drill remain outstanding.
 - File signature checks are basic type checks, not malware detection or authenticity validation.
 - Coordinates are recorded with a stated source but are not independently validated. There is no bulk geocoding or multi-pin clustering yet.
-- Workload counts are descriptive, not an automatic performance score or assignment algorithm.
+- Workload-based assignment suggestions rank active, blocked and overdue counts only. They do not know skills, actual availability, shift patterns or travel time; coordinator approval is mandatory.
 - The relationship benchmark uses a tiny synthetic dataset. Do not claim real-world accuracy or operational readiness.
 - The prototype is not an emergency service and must not be used for unattended operational decisions.
 
