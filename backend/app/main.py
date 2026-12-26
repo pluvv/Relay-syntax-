@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from .domain import (
     Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
     ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
-    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord, LocationUpdate, StaffNotification,
+    WorkOrderStatusChange, WorkOrderStatus, validate_work_order_transition, EvidenceRecord, LocationUpdate, StaffNotification,
 )
 from .matching import suggest_related
 from .sentinel import investigate
