@@ -52,7 +52,7 @@ class Store:
             "location_source_note": source_note, "updated_at": utc_now()
         })
         event = AuditEvent(report_id=report.id, event_type="report.location_recorded", actor=actor,
-                           detail=f"Coordinates recorded ({method}); accuracy_m={accuracy_m}; source: {source_note}")
+                           detail=f"Coordinates recorded ({method}): latitude={latitude}, longitude={longitude}; accuracy_m={accuracy_m}; source: {source_note}")
         with self._connect() as db:
             db.execute("UPDATE reports SET payload = ? WHERE id = ?",
                        (updated.model_dump_json(), str(report.id)))
