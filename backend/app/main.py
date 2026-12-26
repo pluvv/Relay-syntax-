@@ -187,7 +187,22 @@ def verify_report(report_id: UUID, payload: VerificationSubmission, staff: dict 
         raise HTTPException(status_code=404, detail="Report not found")
     if report.status != ReportStatus.AWAITING_VERIFICATION:
         raise HTTPException(status_code=409, detail="Only work awaiting verification can be verified")
+    if len(set(payload.evidence_ids)) != len(payload.evidence_ids):
+        raise HTTPException(status_code=422, detail="Evidence references must be unique")
+    linked = []
+    for evidence_id in payload.evidence_ids:
+        stored = store.evidence_file(evidence_id)
+        if stored is None or stored[0].report_id != report_id:
+            raise HTTPException(status_code=422, detail="Every referenced evidence file must belong to this report")
+        linked.append(stored[0])
+    if payload.evidence_kind == "photo_reference" and not any(item.media_type.startswith("image/") for item in linked):
+        raise HTTPException(status_code=422, detail="Photo-reference verification requires an attached image selected as evidence")
+    if payload.evidence_kind == "document_reference" and not any(item.media_type == "application/pdf" for item in linked):
+        raise HTTPException(status_code=422, detail="Document-reference verification requires an attached PDF selected as evidence")
+    references = "; ".join(f"{item.original_name} [SHA-256 {item.sha256}]" for item in linked)
     note = f"Verification evidence ({payload.evidence_kind}): {payload.evidence_details}"
+    if references:
+        note += f" | Attached files: {references}"
     return store.change_status(report, ReportStatus.VERIFIED, note, actor=staff["actor"])
 
 
