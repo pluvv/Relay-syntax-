@@ -71,6 +71,10 @@
 /* Separate public intake: no staff token or internal case data is required. */
 .public-intake-link{font:8px 'DM Mono';letter-spacing:.6px;color:#77796e;text-decoration:none;margin-left:auto;margin-right:16px}
 .public-intake-link:hover{color:#303329;text-decoration:underline}
+.export-link{border:0;background:transparent;color:#77796e;font:8px 'DM Mono';letter-spacing:.6px;padding:5px 0;cursor:pointer}
+.export-link:hover:not(:disabled){color:#303329;text-decoration:underline}
+.export-link:disabled{opacity:.55;cursor:wait}
+
 .public-page{min-height:100vh;background:#f4f2ec;color:#292b25;padding:0 max(22px,calc((100vw - 760px)/2));display:flex;flex-direction:column}
 .public-header{height:68px;display:flex;align-items:center;gap:22px;border-bottom:1px solid #d6d4cc;font:8px 'DM Mono';letter-spacing:.7px;color:#8b8c80}
 .public-header>a:last-child{margin-left:auto;color:#77796e;text-decoration:none}
