@@ -100,3 +100,18 @@ def test_production_rejects_malformed_staff_token_configuration(monkeypatch):
     monkeypatch.setenv("RELAY_ENV", "production")
     monkeypatch.setenv("RELAY_STAFF_TOKENS", "not-json")
     assert client.get("/api/reports").status_code == 503
+
+
+def test_staff_token_configuration_rejects_weak_tokens_and_oversized_actor(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    weak = {"short-token": {"actor": "Coordinator", "role": "coordinator"}}
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps(weak))
+    assert client.get("/api/session").status_code == 503
+
+    long_actor = {
+        "relay-strong-token-with-more-than-thirty-two-characters": {
+            "actor": "A" * 81, "role": "coordinator"
+        }
+    }
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps(long_actor))
+    assert client.get("/api/session").status_code == 503
