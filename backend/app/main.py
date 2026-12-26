@@ -17,7 +17,7 @@ from .domain import (
 from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
-from .auth import current_staff, require_roles
+from .auth import current_staff, require_roles, staff_directory
 
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 EVIDENCE_DIR = Path(os.getenv("RELAY_EVIDENCE_DIR", "relay-private-evidence")).resolve()
@@ -37,6 +37,35 @@ store = Store()
 @app.get("/api/session")
 def session(staff: dict = Depends(current_staff)):
     return staff
+
+
+@app.get("/api/staff")
+def list_staff(staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    return staff_directory()
+
+
+@app.get("/api/staff/workload")
+def staff_workload(staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    members = staff_directory()
+    orders = store.list_work_orders()
+    now = datetime.now(timezone.utc)
+    workload = []
+    for member in members:
+        assigned = [order for order in orders if order.assignee_id == member["staff_id"]]
+        active = [order for order in assigned if order.status.value in {"open", "in_progress", "blocked"}]
+        overdue = []
+        for order in active:
+            if order.due_at:
+                due = order.due_at if order.due_at.tzinfo else order.due_at.replace(tzinfo=timezone.utc)
+                if due < now:
+                    overdue.append(order)
+        workload.append({**member, "active_work_orders": len(active),
+                         "blocked_work_orders": sum(order.status.value == "blocked" for order in active),
+                         "overdue_work_orders": len(overdue)})
+    unassigned = [order for order in orders if order.assignee_id is None and order.status.value in {"open", "in_progress", "blocked"}]
+    return {"staff": workload, "unassigned_active_work_orders": len(unassigned),
+            "notice": "Workload counts are descriptive, not an automatic performance or capacity judgement."}
+
 
 
 @app.get("/health")
@@ -197,6 +226,11 @@ def create_work_order(report_id: UUID, payload: WorkOrderCreate, staff: dict = D
     parent = store.get_report(report_id)
     if parent.status in {ReportStatus.VERIFIED, ReportStatus.REJECTED}:
         raise HTTPException(status_code=409, detail="Closed reports cannot receive new work orders")
+    if payload.assignee_id is not None:
+        member = next((item for item in staff_directory() if item["staff_id"] == payload.assignee_id), None)
+        if member is None or not member["assignable"]:
+            raise HTTPException(status_code=422, detail="Assignee must be an active operator, coordinator or admin")
+        payload = payload.model_copy(update={"assignee": member["actor"]})
     return store.create_work_order(report_id, payload, actor=staff['actor'])
 
 
@@ -208,7 +242,7 @@ def report_work_orders(report_id: UUID, staff: dict = Depends(require_roles("vie
 
 
 @app.get("/api/work-orders")
-def list_work_orders(status: str | None = None, assignee: str | None = None, overdue: bool = False, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+def list_work_orders(status: str | None = None, assignee: str | None = None, assignee_id: str | None = None, overdue: bool = False, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     orders = store.list_work_orders()
     now = datetime.now(timezone.utc)
     if status:
@@ -216,6 +250,8 @@ def list_work_orders(status: str | None = None, assignee: str | None = None, ove
     if assignee:
         needle = assignee.casefold()
         orders = [order for order in orders if needle in (order.assignee or "").casefold()]
+    if assignee_id:
+        orders = [order for order in orders if order.assignee_id == assignee_id]
     if overdue:
         def is_overdue(order):
             if not order.due_at or order.status.value in {"completed", "cancelled"}:
@@ -250,6 +286,16 @@ def update_work_order(order_id: UUID, payload: WorkOrderUpdate, staff: dict = De
         raise HTTPException(status_code=422, detail="At least one work-order field must be supplied")
     if any(changes.get(field, "missing") is None for field in ("title", "description")):
         raise HTTPException(status_code=422, detail="Title and description cannot be cleared")
+    if "assignee_id" in changes:
+        if payload.assignee_id is None:
+            payload = payload.model_copy(update={"assignee": None})
+        else:
+            member = next((item for item in staff_directory() if item["staff_id"] == payload.assignee_id), None)
+            if member is None or not member["assignable"]:
+                raise HTTPException(status_code=422, detail="Assignee must be an active operator, coordinator or admin")
+            payload = payload.model_copy(update={"assignee": member["actor"]})
+    elif "assignee" in changes:
+        payload = payload.model_copy(update={"assignee_id": None})
     return store.update_work_order(order, payload, actor=staff['actor'])
 
 
