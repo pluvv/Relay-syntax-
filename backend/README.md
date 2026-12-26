@@ -31,7 +31,30 @@ The script only seeds an empty database and labels every sample as synthetic.
 
 The benchmark uses a tiny, hand-labelled synthetic dataset to exercise the lexical baseline. Its metrics are a plumbing check, not evidence of real-world performance. Expand and independently label the dataset before making accuracy claims.
 
-**Security warning:** status endpoints currently use a demo operator identity and are not authenticated. Do not expose this API publicly until authentication, role enforcement, rate limiting, and deployment hardening are implemented.
+## Staff authentication and roles
+
+The API supports environment-configured bearer tokens. Configure tokens before using production mode; never commit them.
+
+PowerShell example (creates one coordinator token in the current shell):
+
+    $token = py -c "import secrets; print(secrets.token_urlsafe(32))"
+    $env:RELAY_STAFF_TOKENS = "{`"$token`":{`"actor`":`"Demo Coordinator`",`"role`":`"coordinator`"}}"
+    $env:RELAY_ENV = "production"
+
+Start the API in that same PowerShell window. In the web operations header, paste the generated token and choose CONNECT. The browser stores it in localStorage; SIGN OUT clears it from that browser.
+
+RELAY_STAFF_TOKENS is a JSON object mapping each opaque token (at least 24 characters) to an actor and one role: admin, coordinator, operator, verifier, or viewer. Multiple staff tokens can be configured. Remove a token from the environment configuration and restart the API to revoke it. Use a secret manager and HTTPS in a real deployment; these static tokens do not expire automatically.
+
+When RELAY_ENV=production, staff endpoints fail closed if no token configuration exists. In development, a demo administrator is used if no tokens are configured. Public report creation remains unauthenticated; rate limiting and abuse controls are still required.
+
+Role boundaries:
+- viewer: read cases, work orders and audit history.
+- operator: read, progress reports and manage work orders.
+- coordinator: operator capabilities plus relationship decisions and verification.
+- verifier: read records and record evidence-gated verification.
+- admin: all staff capabilities.
+
+This prototype does not yet have a user directory, password login, token expiry, MFA or a session revocation service. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
 
 ## Investigation and review endpoints
 
