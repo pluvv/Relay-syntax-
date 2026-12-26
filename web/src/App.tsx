@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, Signal, X } from 'lucide-react'
+import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck X } from 'lucide-react'
 
 type Report = {
   id: string; title: string; description: string; category: string;
@@ -164,7 +164,7 @@ export default function App() {
         <div className="metric"><div className="metric-label">ACTIVE REPORTS <ArrowUpRight size={13}/></div><strong>{counts.open.toString().padStart(2,'0')}</strong><small>Not yet verified or rejected</small></div>
         <div className="metric"><div className="metric-label">NEEDS REVIEW <CircleDot size={13}/></div><strong>{counts.review.toString().padStart(2,'0')}</strong><small>Awaiting coordinator attention</small></div>
         <div className="metric"><div className="metric-label">VERIFY OUTCOME <ShieldCheck size={13}/></div><strong>{counts.verify.toString().padStart(2,'0')}</strong><small>Work reported as completed</small></div>
-        <div className="metric metric-note"><div className="metric-label">NETWORK SIGNAL <Signal size={13}/></div><strong className="signal-text">Report → Review<br/>→ Verify.</strong><small>Every hand-off leaves a record.</small></div>
+        <div className="metric metric-note"><div className="metric-label">SERVICE STANDARD <ShieldCheck size={13}/></div><strong className="signal-text">Report → Review<br/>→ Verify.</strong><small>Every hand-off leaves a record.</small></div>
       </section>
       <section className="operations-strip">
         <div className="workflow-board">
