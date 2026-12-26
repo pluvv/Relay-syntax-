@@ -140,3 +140,14 @@
 .geo-pair small{font:8px 'DM Mono';color:#8c8e82;overflow-wrap:anywhere}
 .geo-pair strong{font:10px 'DM Mono';color:#747b57;white-space:nowrap}
 .geo-disclaimer{display:block;margin-top:9px;font:8px/1.6 'DM Mono';color:#99998e}
+
+
+.workload-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 12px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.workload-summary>div{display:flex;flex-direction:column;gap:4px}
+.workload-summary b{font-size:22px;font-weight:600;letter-spacing:-.04em}
+.workload-summary small,.workload-people small{font-size:10px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.workload-people{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.workload-people>div{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid var(--line);border-radius:5px;min-width:160px}
+.workload-people b{font-size:12px;font-weight:600}
+.workload-people small{text-transform:none;letter-spacing:0}
+@media(max-width:700px){.workload-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
