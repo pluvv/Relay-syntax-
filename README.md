@@ -110,3 +110,12 @@ Open the local URL printed by Vite (normally http://localhost:5173). The UI uses
 ## Competition integrity
 
 The project is being developed for Syntax Hacks during its build window. Keep the commit history intact and document meaningful new work for any later event with different submission rules.
+
+
+## SENTINEL conversation
+
+The command centre distinguishes navigation requests from free-form questions. Navigation remains local and deterministic. Other messages are sent to the authenticated `POST /api/sentinel/chat` backend, which calls a configurable OpenAI-compatible Chat Completions provider. The provider key stays on the API host; it is never sent to the browser or committed to this repository.
+
+Configure `SENTINEL_AI_API_KEY`, `SENTINEL_AI_BASE_URL` (HTTPS), and `SENTINEL_AI_MODEL` on the backend host. The default model identifier is `gpt-4.1-mini`; change it to a model supported by your provider. Set `VITE_RELAY_API` as a GitHub Actions repository variable to the public HTTPS base URL of the separately hosted API, then redeploy Pages. Add the Pages origin to `RELAY_CORS_ORIGINS` on the API host. GitHub Pages only serves the static frontend; it does not run FastAPI or keep provider secrets.
+
+The chat endpoint requires an authenticated RELAY staff bearer token, limits history size and per-staff request rate, does not expose provider error bodies, and has no model tools or write permissions. The model receives only the conversation supplied in that request; it is not given report records, evidence, staff data or operational tools. Conversation history is held in the current browser view and is not persisted by RELAY. AI output is advisory and must be checked against operational records. Do not use the prototype for emergency dispatch or autonomous decisions.
