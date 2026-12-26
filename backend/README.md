@@ -56,6 +56,15 @@ Role boundaries:
 
 This prototype has an environment-derived staff directory, but not database-managed user accounts, password login, token expiry, MFA or a session revocation service. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
 
+## Case register export
+
+- `GET /api/exports/reports.csv` downloads a coordinator/admin-only case register.
+- Optional `status` query parameter filters by a known report lifecycle status.
+- Export fields are intentionally limited to identifiers, title, category, location, status, timestamps and explicitly recorded coordinates. Report descriptions, evidence content and audit details are excluded.
+- Untrusted text cells beginning with spreadsheet formula characters are neutralised. The response is marked as an attachment and uses no-store caching.
+
+Treat exported files as sensitive operational data. Store and share them only through approved channels.
+
 ## Investigation and review endpoints
 
 - `GET /api/reports/{report_id}/related` returns lexical similarity candidates.
