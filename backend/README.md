@@ -32,3 +32,13 @@ The script only seeds an empty database and labels every sample as synthetic.
 The benchmark uses a tiny, hand-labelled synthetic dataset to exercise the lexical baseline. Its metrics are a plumbing check, not evidence of real-world performance. Expand and independently label the dataset before making accuracy claims.
 
 **Security warning:** status endpoints currently use a demo operator identity and are not authenticated. Do not expose this API publicly until authentication, role enforcement, rate limiting, and deployment hardening are implemented.
+
+## Investigation and review endpoints
+
+- `GET /api/reports/{report_id}/related` returns lexical similarity candidates.
+- `GET /api/reports/{report_id}/investigation` returns SENTINEL v0 signals, evidence notes, limitations, and a heuristic score that is explicitly not a probability.
+- `POST /api/reports/{report_id}/relationships/{candidate_id}/review` records a human decision (`related` or `not_related`) with a required rationale. Original reports remain separate.
+- `GET /api/reports/{report_id}/relationships` returns review decisions involving that report.
+- `POST /api/reports/{report_id}/verify` records a verification evidence description and advances work awaiting verification to verified. The generic status endpoint cannot bypass this gate.
+
+These endpoints currently use a demo operator identity. The verification endpoint stores an evidence description, not an uploaded or independently authenticated artefact. Human relationship review is auditable but not role-protected yet. Do not expose the prototype publicly.
