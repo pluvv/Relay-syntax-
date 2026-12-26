@@ -68,13 +68,13 @@ def test_csv_export_neutralises_spreadsheet_formulas(monkeypatch):
     rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
     exported = next(row for row in rows if row["report_id"] == created.json()["id"])
     assert exported["title"].startswith("'=")
-    assert exported["location"].lstrip().startswith("'+")
+    assert exported["location"].startswith("'") and exported["location"].lstrip("' ").startswith("+")
 
 
 def test_csv_export_can_filter_by_status(monkeypatch):
     configure_tokens(monkeypatch)
     created = client.post("/api/reports", json={
-        "title": "Filterable report", "description": "Test", "category": "facilities",
+        "title": "Filterable report", "description": "A sufficiently detailed test description.", "category": "facilities",
         "location_label": "East block",
     })
     assert created.status_code == 201
