@@ -19,7 +19,7 @@ const demo: Report[] = [
 const label = (s: string) => s.replace(/_/g, ' ')
 const time = (s: string) => new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }).format(new Date(s))
 
-export default function App() {
+function OperationsDesk() {
   const [reports, setReports] = useState<Report[]>([])
   const [selected, setSelected] = useState<Report | null>(null)
   const [query, setQuery] = useState('')
@@ -191,7 +191,7 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar">
-        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div>
+        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div><a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
         <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
       <section className="intro">
@@ -262,4 +262,36 @@ export default function App() {
     </main>
     {showForm && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={submit}><div className="modal-head"><div><div className="eyebrow">NEW INTAKE / 01</div><h2>Submit a report</h2></div><button type="button" className="icon-button" onClick={()=>setShowForm(false)}><X size={18}/></button></div><label>SHORT TITLE<input required minLength={5} maxLength={120} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="What happened?"/></label><label>DESCRIPTION<textarea required minLength={10} maxLength={4000} rows={4} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe what you observed. Avoid assumptions."/></label><div className="form-grid"><label>CATEGORY<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Facilities</option><option>Accessibility</option><option>Safety</option><option>Equipment</option><option>Sanitation</option><option>Other</option></select></label><label>LOCATION<input required minLength={2} value={form.location_label} onChange={e=>setForm({...form,location_label:e.target.value})} placeholder="Building, floor, room"/></label></div><div className="form-note">Your report is recorded as received. A submission does not mean the issue has been independently verified.</div><button className="primary wide" type="submit">Submit report <ArrowUpRight size={15}/></button></form></div>}
   </div>
+}
+
+
+function PublicReportPage() {
+  const [form, setForm] = useState({title:'',description:'',category:'Facilities',location_label:''})
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const [receipt, setReceipt] = useState<{id:string;created_at:string}|null>(null)
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setSending(true); setError('')
+    try {
+      const response = await fetch(API + '/api/reports', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)})
+      if (!response.ok) { const body = await response.json().catch(()=>({})); throw new Error(body.detail || 'The report could not be submitted.') }
+      const data = await response.json(); setReceipt({id:data.id,created_at:data.created_at})
+    } catch (err) { setError(err instanceof Error ? err.message : 'Submission failed. Please try again.') }
+    finally { setSending(false) }
+  }
+  return <main className="public-page"><header className="public-header"><a href="/" className="public-brand">RELAY<span>.</span></a><span>FIELD REPORTING / 01</span><a href="/">OPERATIONS DESK ↗</a></header>
+    <section className="public-intro"><div className="eyebrow">CAMPUS NETWORK / PUBLIC INTAKE</div><h1>Tell us what<br/><em>you noticed.</em></h1><p>Submit an observation for the campus operations team to review. Describe what you saw, where it happened, and when relevant. You do not need to identify a cause.</p></section>
+    {receipt ? <section className="public-receipt"><div className="eyebrow">REPORT RECEIVED</div><h2>Thank you. It is in the queue.</h2><p>Your reference is <b>{receipt.id.slice(0,8).toUpperCase()}</b>. Keep this reference if you need to discuss the report with the operations team.</p><p className="public-disclaimer">Submission records an observation. It does not mean the issue has been independently verified or that a response time is guaranteed.</p><button className="primary" onClick={()=>{setReceipt(null);setForm({title:'',description:'',category:'Facilities',location_label:''})}}>Submit another report</button></section> : <form className="public-form" onSubmit={submit}>
+      <label>WHAT HAPPENED?<input required minLength={5} maxLength={120} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="A short description"/></label>
+      <label>WHAT DID YOU OBSERVE?<textarea required minLength={10} maxLength={4000} rows={5} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe observable details. Avoid guessing at the cause."/></label>
+      <div className="form-grid"><label>TYPE OF ISSUE<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Facilities</option><option>Accessibility</option><option>Safety</option><option>Equipment</option><option>Sanitation</option><option>Other</option></select></label><label>WHERE DID IT HAPPEN?<input required minLength={2} maxLength={180} value={form.location_label} onChange={e=>setForm({...form,location_label:e.target.value})} placeholder="Building, floor, room or landmark"/></label></div>
+      <p className="public-disclaimer">Please do not include passwords, sensitive personal information, or details about other people that are not necessary to understand the issue. Do not use this form for emergencies.</p>
+      {error && <p className="public-error" role="alert">{error}</p>}<button className="primary" type="submit" disabled={sending}>{sending?'Submitting…':'Submit report'} <ArrowUpRight size={15}/></button>
+    </form>}
+    <footer className="public-footer"><span>RELAY / REPORT → REVIEW → VERIFY</span><span>OBSERVATIONS ARE REVIEWED BY PEOPLE.</span></footer>
+  </main>
+}
+
+export default function App() {
+  return window.location.pathname === '/report' ? <PublicReportPage/> : <OperationsDesk/>
 }
