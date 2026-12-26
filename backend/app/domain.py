@@ -176,7 +176,7 @@ class StaffNotification(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     recipient_staff_id: str
     actor: str
-    kind: Literal["work_assigned", "work_reassigned"]
+    kind: Literal["work_assigned", "work_reassigned", "work_blocked", "work_completed"]
     title: str = Field(min_length=3, max_length=160)
     body: str = Field(min_length=3, max_length=500)
     report_id: UUID
