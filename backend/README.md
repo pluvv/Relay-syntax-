@@ -156,3 +156,6 @@ py -m scripts.evidence_backup restore --archive .\\backups\\relay-evidence.zip -
 ```
 
 The archive manifest is built from the database's evidence records. Backup checks every source file against its recorded size and SHA-256. Restore validates the archive manifest, exact file set, size and SHA-256 before making the new directory visible. Existing destinations are never intentionally overwritten. Keep the database and evidence backups from the same coordinated backup point; the evidence archive does not contain report metadata. Store both backups encrypted and separately from the live service. Test the complete restore procedure before relying on it.
+
+
+The coordinator-only `GET /api/work-orders/{order_id}/assignment-suggestions` endpoint ranks eligible staff by active, blocked and overdue assignments. It does not assign work. The response explicitly requires a coordinator to confirm skills, availability and location before manually assigning the work order.
