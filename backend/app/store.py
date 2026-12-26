@@ -2,7 +2,10 @@ import os
 import sqlite3
 from pathlib import Path
 from uuid import UUID
-from .domain import AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now
+from .domain import (
+    AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now,
+    WorkOrder, WorkOrderCreate, WorkOrderStatus, WorkOrderUpdate,
+)
 
 
 class Store:
@@ -13,6 +16,7 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS work_orders (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
@@ -70,3 +74,53 @@ class Store:
                 (str(report_id), str(report_id)),
             ).fetchall()
         return [RelationshipReview.model_validate_json(row["payload"]) for row in rows]
+
+    def create_work_order(self, report_id: UUID, data: WorkOrderCreate) -> WorkOrder:
+        order = WorkOrder(report_id=report_id, **data.model_dump())
+        event = AuditEvent(report_id=report_id, event_type="work_order.created", actor="demo-operator",
+                           detail=f"Created work order {order.id}: {order.title}")
+        with self._connect() as db:
+            db.execute("INSERT INTO work_orders VALUES (?, ?, ?)",
+                       (str(order.id), str(report_id), order.model_dump_json()))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(report_id), event.model_dump_json()))
+        return order
+
+    def list_work_orders(self, report_id: UUID | None = None) -> list[WorkOrder]:
+        with self._connect() as db:
+            if report_id:
+                rows = db.execute("SELECT payload FROM work_orders WHERE report_id = ? ORDER BY rowid DESC",
+                                  (str(report_id),)).fetchall()
+            else:
+                rows = db.execute("SELECT payload FROM work_orders ORDER BY rowid DESC").fetchall()
+        return [WorkOrder.model_validate_json(row["payload"]) for row in rows]
+
+    def get_work_order(self, order_id: UUID) -> WorkOrder | None:
+        with self._connect() as db:
+            row = db.execute("SELECT payload FROM work_orders WHERE id = ?", (str(order_id),)).fetchone()
+        return WorkOrder.model_validate_json(row["payload"]) if row else None
+
+    def update_work_order(self, order: WorkOrder, changes: WorkOrderUpdate, actor: str = "demo-operator") -> WorkOrder:
+        patch = changes.model_dump(exclude_unset=True)
+        updated = order.model_copy(update={**patch, "updated_at": utc_now()})
+        changed = ", ".join(sorted(patch)) or "no fields"
+        event = AuditEvent(report_id=order.report_id, event_type="work_order.updated", actor=actor,
+                           detail=f"Work order {order.id} updated: {changed}")
+        with self._connect() as db:
+            db.execute("UPDATE work_orders SET payload = ? WHERE id = ?",
+                       (updated.model_dump_json(), str(order.id)))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(order.report_id), event.model_dump_json()))
+        return updated
+
+    def change_work_order_status(self, order: WorkOrder, status: WorkOrderStatus, note: str,
+                                 actor: str = "demo-operator") -> WorkOrder:
+        updated = order.model_copy(update={"status": status, "updated_at": utc_now()})
+        event = AuditEvent(report_id=order.report_id, event_type="work_order.status_changed", actor=actor,
+                           detail=f"Work order {order.id}: {order.status.value} -> {status.value}: {note}")
+        with self._connect() as db:
+            db.execute("UPDATE work_orders SET payload = ? WHERE id = ?",
+                       (updated.model_dump_json(), str(order.id)))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(order.report_id), event.model_dump_json()))
+        return updated
