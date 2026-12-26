@@ -55,6 +55,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] SQLite-backed public-intake rate limit with HMAC client keys and 429/Retry-After responses
 - [x] Browser end-to-end tests for public report submission, rate-limit response and live API persistence
 - [x] Keyboard skip navigation and visible focus indicators on public intake and operations desk
+- [x] Coordinator/admin case-register CSV export with status filtering, minimised fields and spreadsheet-formula neutralisation
 - [ ] Full WCAG contrast, screen-reader and keyboard workflow audit
 - [ ] Repeatable seeded campus scenario and guided demo
 - [x] Browser tests for public intake success/rate-limit handling and staff assignment flow (API mocked)
