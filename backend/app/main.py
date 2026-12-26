@@ -326,6 +326,13 @@ def update_work_order(order_id: UUID, payload: WorkOrderUpdate, staff: dict = De
             title="Work order assigned to you", body=f"{updated.title} was assigned to you.",
             report_id=updated.report_id, work_order_id=updated.id
         ))
+    if order.assignee_id and order.assignee_id != updated.assignee_id and order.assignee_id != staff["staff_id"]:
+        new_owner = updated.assignee or "no longer assigned to an individual"
+        store.create_notification(StaffNotification(
+            recipient_staff_id=order.assignee_id, actor=staff["actor"], kind="work_reassigned_away",
+            title="Work reassigned", body=f"{updated.title} was reassigned to {new_owner}.",
+            report_id=updated.report_id, work_order_id=updated.id
+        ))
     return updated
 
 
