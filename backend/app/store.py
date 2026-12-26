@@ -11,7 +11,8 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-            db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")\n            db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
