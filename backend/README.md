@@ -82,3 +82,10 @@ In development without configured staff tokens, endpoints use a demo administrat
 Work-order events are written to the parent report's audit history. Allowed progression is open → in progress → completed, with an in-progress task also able to become blocked and later resume. Terminal completed/cancelled tasks cannot be silently reopened. Completing an action does not verify its parent report.
 
 Assignees are currently free-text labels, not authenticated staff accounts. In production mode, API actions are protected by configured staff roles; in development mode without tokens, the demo administrator is enabled. Public intake still needs rate limiting and abuse controls.
+
+
+## Public intake abuse protection
+
+Unauthenticated report creation uses a SQLite-backed fixed-window quota keyed by an HMAC of the direct network peer address. Defaults are 5 submissions per 60-second window per peer. Rejected requests receive HTTP 429 and a `Retry-After` header. Configure `RELAY_PUBLIC_RATE_LIMIT_MAX_REQUESTS` and `RELAY_PUBLIC_RATE_LIMIT_WINDOW_SECONDS` (window 1–86400 seconds; limit 1–1000).
+
+Set `RELAY_PUBLIC_RATE_LIMIT_SECRET` to a long random secret in every production environment. Production mode refuses public submissions if it is missing. Do not use raw IP addresses as database keys. The API intentionally ignores arbitrary `X-Forwarded-For` headers; if deployed behind a reverse proxy, configure trusted-proxy handling at the deployment layer before relying on per-client limits. The quota is shared across API workers using the same SQLite database, but a distributed deployment with separate databases needs a shared rate-limit service. This is a basic abuse barrier, not bot detection, CAPTCHA, content moderation or a substitute for WAF/monitoring.
