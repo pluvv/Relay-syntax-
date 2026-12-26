@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
-type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; due_at: string | null; status: string; created_at: string; updated_at: string }
+type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; due_at: string | null; status: string; created_at: string; updated_at: string; report_title?: string; location_label?: string }
 type Report = {
   id: string; title: string; description: string; category: string;
   location_label: string; status: string; created_at: string;
@@ -36,6 +36,9 @@ export default function App() {
   const [reviewRationale, setReviewRationale] = useState('')
   const [relationshipReviews, setRelationshipReviews] = useState<any[]>([])
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([])
+  const [queueOrders, setQueueOrders] = useState<WorkOrder[]>([])
+  const [queueFilter, setQueueFilter] = useState('open')
+  const [queueSearch, setQueueSearch] = useState('')
   const [workTitle, setWorkTitle] = useState('')
   const [workDescription, setWorkDescription] = useState('')
   const [workAssignee, setWorkAssignee] = useState('')
@@ -48,8 +51,10 @@ export default function App() {
       if (!res.ok) throw new Error('API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
+      const queue = await fetch(API + '/api/work-orders').then(r => r.ok ? r.json() : [])
+      setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch {
-      setReports(demo); setOnline(false); setError('Showing illustrative sample records · API not connected')
+      setReports(demo); setQueueOrders([]); setOnline(false); setError('Showing illustrative sample records · API not connected')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -161,13 +166,13 @@ export default function App() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
   async function moveWorkOrder(order: WorkOrder) {
-    const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : null; if (!next || !selected) return
+    const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : order.status === 'blocked' ? 'in_progress' : null; if (!next) return
     const note = next === 'in_progress' ? 'Work accepted and started by the assigned operator.' : 'Work marked complete by the operator; report still requires verification.'
     try {
       const res = await fetch(API + '/api/work-orders/' + order.id + '/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:next,note})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order status could not be changed.') }
-      const updated = await res.json(); setWorkOrders(current => current.map(item => item.id === updated.id ? updated : item))
-      const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
+      const updated = await res.json(); setWorkOrders(current => current.map(item => item.id === updated.id ? updated : item)); setQueueOrders(current => current.map(item => item.id === updated.id ? {...item,...updated} : item))
+      if (selected?.id === order.report_id) { const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : []) }
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order update failed') }
   }
   return <div className="shell">
@@ -203,6 +208,10 @@ export default function App() {
           <div className="site-list">{siteGroups.length ? siteGroups.map(([site,total],i)=><button key={site} className={'site-row '+(siteFilter===site?'site-selected':'')} onClick={()=>setSiteFilter(siteFilter===site?'all':site)}><span className="site-no">0{i+1}</span><span className="site-name">{site}</span><span className="site-count">{total.toString().padStart(2,'0')}</span></button>) : <p className="muted">Locations will appear as reports arrive.</p>}</div>
           <div className="site-foot"><span>{siteGroups.length} LOCATIONS SHOWN</span><span>BASED ON REPORTED LABELS</span></div>
         </div>
+      </section>
+      <section className="coordination-board">
+        <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="coordination-tools"><input aria-label="Search work orders" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} placeholder="Find task or owner"/><select aria-label="Filter work orders" value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="all">All work</option></select></div></div>
+        {online ? <div className="coordination-list">{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).map(order=><div className="coordination-row" key={order.id}><div className="coordination-main"><b>{order.title}</b><small>{order.report_title} · {order.location_label}</small><small>OWNER / {order.assignee || "UNASSIGNED"} · DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</small></div><span className={"status work-status-"+order.status}>{label(order.status)}</span><button type="button" className="text-control" onClick={()=>{const parent=reports.find(r=>r.id===order.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action" onClick={()=>moveWorkOrder(order)}>{order.status==="open"?"Start":order.status==="blocked"?"Resume":"Complete"}</button>}</div>)}{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).length===0 && <p className="muted coordination-empty">No work orders in this view.</p>}</div> : <p className="muted">Connect the API to load the live coordination register. Sample cases are not treated as real assignments.</p>}
       </section>
       <section className="workarea">
         <div className="list-panel">
