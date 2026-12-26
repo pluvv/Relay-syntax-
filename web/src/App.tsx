@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
+type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; due_at: string | null; status: string; created_at: string; updated_at: string }
 type Report = {
   id: string; title: string; description: string; category: string;
   location_label: string; status: string; created_at: string;
@@ -34,6 +35,11 @@ export default function App() {
   const [reviewDecision, setReviewDecision] = useState('related')
   const [reviewRationale, setReviewRationale] = useState('')
   const [relationshipReviews, setRelationshipReviews] = useState<any[]>([])
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([])
+  const [workTitle, setWorkTitle] = useState('')
+  const [workDescription, setWorkDescription] = useState('')
+  const [workAssignee, setWorkAssignee] = useState('')
+  const [workDue, setWorkDue] = useState('')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -49,10 +55,11 @@ export default function App() {
   useEffect(() => { refresh() }, [refresh])
 
   useEffect(() => {
-    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); return }
+    if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); setWorkOrders([]); return }
     fetch(API + '/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
     fetch(API + '/api/reports/' + selected.id + '/investigation').then(r => r.json()).then(d => setInvestigation(d)).catch(() => setInvestigation(null))
     fetch(API + '/api/reports/' + selected.id + '/relationships').then(r => r.json()).then(d => setRelationshipReviews(Array.isArray(d) ? d : [])).catch(() => setRelationshipReviews([]))
+    fetch(API + '/api/reports/' + selected.id + '/work-orders').then(r => r.json()).then(d => setWorkOrders(Array.isArray(d) ? d : [])).catch(() => setWorkOrders([]))
   }, [selected, online])
 
   useEffect(() => {
@@ -144,6 +151,25 @@ export default function App() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Verification failed') }
   }
 
+  async function createWorkOrder(e: FormEvent) {
+    e.preventDefault(); if (!selected) return
+    try {
+      const res = await fetch(API + '/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee:workAssignee.trim() || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
+      if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order could not be created.') }
+      const created = await res.json(); setWorkOrders(current => [created, ...current]); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
+      const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
+    } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
+  }
+  async function moveWorkOrder(order: WorkOrder) {
+    const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : null; if (!next || !selected) return
+    const note = next === 'in_progress' ? 'Work accepted and started by the assigned operator.' : 'Work marked complete by the operator; report still requires verification.'
+    try {
+      const res = await fetch(API + '/api/work-orders/' + order.id + '/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:next,note})})
+      if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order status could not be changed.') }
+      const updated = await res.json(); setWorkOrders(current => current.map(item => item.id === updated.id ? updated : item))
+      const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
+    } catch (err) { setError(err instanceof Error ? err.message : 'Work order update failed') }
+  }
   return <div className="shell">
     <aside className="rail">
       <div className="mark">R<span>.</span></div>
@@ -196,6 +222,21 @@ export default function App() {
             <div className="detail-section"><div className="eyebrow">RELATED RECORDS / TEXTUAL LEADS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">SENTINEL / INVESTIGATION</div>{investigation?.leads?.length ? <><p className="muted">{investigation.summary} {investigation.notice}</p>{investigation.leads.slice(0,3).map((lead:any)=><div className="lead-card" key={lead.report_id}><div className="related"><span>↳</span><div><b>{lead.title}</b><small>{lead.evidence.join(' · ')}</small><small>{lead.interpretation}</small></div><strong>{Math.round(lead.score*100)}<small> signal</small></strong></div><div className="lead-actions"><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('related')}}>Confirm relationship</button><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('not_related')}}>Dismiss lead</button></div></div>)}{reviewTarget && <form className="review-form" onSubmit={submitRelationshipReview}><div className="eyebrow">{reviewDecision === 'related' ? 'CONFIRM RELATIONSHIP' : 'DISMISS SUGGESTION'}</div><p className="muted">{reviewTarget.title}</p><label>Coordinator rationale<textarea required minLength={20} maxLength={1000} rows={3} value={reviewRationale} onChange={e=>setReviewRationale(e.target.value)} placeholder="Explain what you reviewed and why this decision was made."/></label><div className="review-buttons"><button type="button" onClick={()=>setReviewTarget(null)}>Cancel</button><button className="primary" type="submit">Save review</button></div></form>}<p className="muted">Scores are heuristic signals, not probabilities. Human decisions are recorded separately; original reports are never merged.</p></> : <p className="muted">No investigation leads available. SENTINEL only surfaces explainable overlaps; it does not infer proof or root cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">HUMAN REVIEW RECORD</div>{relationshipReviews.length ? relationshipReviews.map((item:any)=><div className="history-event" key={item.id}><span className="history-dot"/><div><b>{item.decision === 'related' ? 'Relationship confirmed' : 'Suggestion dismissed'}</b><small>{item.rationale}</small><small>{item.actor} · {time(item.created_at)}</small></div></div>) : <p className="muted">No coordinator relationship decisions recorded.</p>}</div>
+            <div className="detail-section work-orders-section"><div className="section-head"><div><div className="eyebrow">COORDINATION / WORK ORDERS</div><h3>Actions assigned</h3></div><span className="count">{workOrders.length}</span></div>
+              {selected.id.startsWith("demo-") ? <p className="muted">Connect the API to create and track accountable work.</p> : <>
+                {workOrders.length ? workOrders.map(order => <div className="work-order" key={order.id}>
+                  <div className="work-order-top"><b>{order.title}</b><span className={"status work-status-"+order.status}>{label(order.status)}</span></div>
+                  <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>
+                  {["open","in_progress"].includes(order.status) && <button type="button" className="work-action" onClick={() => moveWorkOrder(order)}>{order.status === "open" ? "Accept and start →" : "Mark work complete →"}</button>}
+                </div>) : <p className="muted">No work orders have been raised against this report.</p>}
+                {!["verified","rejected"].includes(selected.status) && <form className="work-order-form" onSubmit={createWorkOrder}>
+                  <div className="eyebrow">RAISE AN ACTION</div>
+                  <label>WORK ITEM<input required minLength={5} maxLength={140} value={workTitle} onChange={e=>setWorkTitle(e.target.value)} placeholder="e.g. Inspect the pipe joint"/></label>
+                  <label>INSTRUCTIONS<textarea required minLength={10} maxLength={3000} rows={2} value={workDescription} onChange={e=>setWorkDescription(e.target.value)} placeholder="Define the task and expected hand-back."/></label>
+                  <div className="form-grid"><label>ASSIGNED TO<input minLength={2} value={workAssignee} onChange={e=>setWorkAssignee(e.target.value)} placeholder="Team or responsible person"/></label><label>DUE BY<input type="datetime-local" value={workDue} onChange={e=>setWorkDue(e.target.value)}/></label></div>
+                  <button className="primary wide" type="submit">Create work order <ArrowUpRight size={14}/></button></form>}
+                <p className="muted">Completing a work order does not verify or close its parent report. The report still requires separate evidence-gated verification.</p>
+              </>}</div>
             <div className="detail-section"><div className="eyebrow">CASE HISTORY</div>{audit.length ? audit.map((event,i)=><div className="history-event" key={event.id}><span className="history-dot"/><div><b>{event.event_type.replace(/\./g,' ')}</b><small>{event.detail}</small><small>{event.actor} · {time(event.created_at)}</small></div></div>) : <p className="muted">No persisted activity history available for this sample.</p>}</div>
             <div className="detail-actions">{['received','under_review','accepted','in_progress'].includes(selected.status) && !selected.id.startsWith('demo-') && <button className="primary wide" onClick={()=>advanceWorkflow(selected)}>{({received:'Move to review',under_review:'Accept report',accepted:'Start work',in_progress:'Request verification'} as Record<string,string>)[selected.status]} <ArrowDownRight size={15}/></button>}{selected.status === 'awaiting_verification' && !selected.id.startsWith('demo-') && <form className="verification-form" onSubmit={submitVerification}><div className="eyebrow">RECORD VERIFICATION</div><label>Evidence type<select value={verificationKind} onChange={e=>setVerificationKind(e.target.value)}><option value="on_site_inspection">On-site inspection</option><option value="photo_reference">Photo reference</option><option value="document_reference">Document reference</option><option value="reporter_follow_up">Reporter follow-up</option></select></label><label>What was checked?<textarea required minLength={20} maxLength={2000} rows={3} value={verificationDetails} onChange={e=>setVerificationDetails(e.target.value)} placeholder="Describe the independent check and what it established."/></label><button className="primary wide" type="submit">Record verification <ShieldCheck size={15}/></button><small>Prototype note only. Attachments and verifier accounts are not yet supported.</small></form>}<p><ShieldCheck size={14}/> Status changes are recorded. Verification requires an evidence description.</p></div>
           </> : <div className="empty-detail"><Crosshair size={25}/><p>Select a report to inspect its history and possible connections.</p></div>}
