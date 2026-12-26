@@ -181,3 +181,87 @@ def test_overdue_filter_excludes_completed_work():
         "status":"completed", "note":"Task completed and inspected."
     })
     assert not any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"overdue":"true"}).json())
+
+
+def test_staff_directory_never_exposes_tokens_and_assigns_by_stable_id(monkeypatch):
+    import json
+    token = "relay-staff-directory-token-with-more-than-24-characters"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        token: {"staff_id": "operator-17", "actor": "Morgan Lee", "role": "operator"}
+    }))
+    directory = client.get("/api/staff", headers={"Authorization": f"Bearer {token}"})
+    assert directory.status_code == 200
+    assert directory.json() == [{"staff_id": "operator-17", "actor": "Morgan Lee", "role": "operator", "assignable": True, "demo": False}]
+    assert token not in directory.text
+
+
+def test_work_order_assignment_requires_active_assignable_staff(monkeypatch):
+    import json
+    operator_token = "relay-operator-assign-token-with-more-than-24-characters"
+    viewer_token = "relay-viewer-assign-token-with-more-than-24-characters"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        operator_token: {"staff_id": "operator-17", "actor": "Morgan Lee", "role": "operator"},
+        viewer_token: {"staff_id": "viewer-02", "actor": "Read Only", "role": "viewer"}
+    }))
+    report = make_report()
+    headers = {"Authorization": f"Bearer {operator_token}"}
+    created = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Inspect the north stairwell",
+        "description": "Inspect the north stairwell and record the repair findings.",
+        "assignee_id": "operator-17"
+    })
+    assert created.status_code == 201
+    assert created.json()["assignee_id"] == "operator-17"
+    assert created.json()["assignee"] == "Morgan Lee"
+    rejected = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Inspect the south stairwell",
+        "description": "Inspect the south stairwell and record the repair findings.",
+        "assignee_id": "viewer-02"
+    })
+    assert rejected.status_code == 422
+
+
+def test_workload_endpoint_counts_active_blocked_and_overdue_assignments(monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    token = "relay-workload-operator-token-with-more-than-24-characters"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        token: {"staff_id": "operator-18", "actor": "Alex Rivera", "role": "operator"}
+    }))
+    report = make_report()
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Inspect the west stairwell",
+        "description": "Inspect the west stairwell and document any repair work.",
+        "assignee_id": "operator-18",
+        "due_at": (datetime.now(timezone.utc)-timedelta(days=1)).isoformat()
+    })
+    order = created.json()
+    assert created.status_code == 201
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=headers, json={
+        "status": "in_progress", "note": "Operator has accepted the inspection."
+    }).status_code == 200
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=headers, json={
+        "status": "blocked", "note": "Access equipment is not currently available."
+    }).status_code == 200
+    workload = client.get("/api/staff/workload", headers=headers).json()
+    member = next(item for item in workload["staff"] if item["staff_id"] == "operator-18")
+    assert member["active_work_orders"] == 1
+    assert member["blocked_work_orders"] == 1
+    assert member["overdue_work_orders"] == 1
+
+
+def test_staff_ids_must_be_unique_in_configuration(monkeypatch):
+    import json
+    first = "relay-duplicate-staff-token-one-with-more-than-24"
+    second = "relay-duplicate-staff-token-two-with-more-than-24"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        first: {"staff_id": "same-person", "actor": "Alex One", "role": "operator"},
+        second: {"staff_id": "same-person", "actor": "Alex Two", "role": "operator"}
+    }))
+    response = client.get("/api/staff")
+    assert response.status_code == 503
