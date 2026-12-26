@@ -93,6 +93,9 @@ def get_audit(report_id: UUID):
 def create_work_order(report_id: UUID, payload: WorkOrderCreate):
     if store.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
+    parent = store.get_report(report_id)
+    if parent.status in {ReportStatus.VERIFIED, ReportStatus.REJECTED}:
+        raise HTTPException(status_code=409, detail="Closed reports cannot receive new work orders")
     return store.create_work_order(report_id, payload)
 
 
@@ -121,6 +124,9 @@ def update_work_order(order_id: UUID, payload: WorkOrderUpdate):
     order = store.get_work_order(order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Work order not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if any(changes.get(field, "missing") is None for field in ("title", "description")):
+        raise HTTPException(status_code=422, detail="Title and description cannot be cleared")
     return store.update_work_order(order, payload)
 
 
