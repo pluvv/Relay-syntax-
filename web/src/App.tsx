@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, Signal, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, Signal, X } from 'lucide-react'
 
 type Report = {
   id: string; title: string; description: string; category: string;
