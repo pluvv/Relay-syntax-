@@ -1,10 +1,12 @@
 """Create a consistent SQLite backup using SQLite's online backup API.
 
-This backs up the RELAY database only. Evidence files must be backed up separately.
+The destination is published atomically and is never overwritten. Evidence files
+must be backed up separately.
 """
 import argparse
 import os
 import sqlite3
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,16 +21,24 @@ def backup_database(source_path: str | Path, destination_path: str | Path) -> Pa
     if destination.exists():
         raise FileExistsError(f"Refusing to overwrite an existing backup: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=".relay-db-backup-", suffix=".sqlite3", dir=destination.parent)
+    os.close(fd)
+    temp = Path(temp_name)
     try:
         with sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True, timeout=30) as source_db:
-            with sqlite3.connect(destination, timeout=30) as backup_db:
+            with sqlite3.connect(temp, timeout=30) as backup_db:
                 source_db.backup(backup_db)
                 result = backup_db.execute("PRAGMA integrity_check").fetchone()
                 if not result or result[0] != "ok":
                     raise RuntimeError(f"Backup integrity check failed: {result[0] if result else 'no result'}")
+        try:
+            os.link(temp, destination)
+        except FileExistsError:
+            raise FileExistsError(f"Refusing to overwrite an existing backup: {destination}")
     except Exception:
-        destination.unlink(missing_ok=True)
+        temp.unlink(missing_ok=True)
         raise
+    temp.unlink(missing_ok=True)
     return destination
 
 
