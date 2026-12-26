@@ -2,7 +2,7 @@ import os
 import sqlite3
 from pathlib import Path
 from uuid import UUID
-from .domain import AuditEvent, Report, ReportCreate, ReportStatus, utc_now
+from .domain import AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now
 
 
 class Store:
@@ -11,7 +11,7 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-            db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")\n            db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
@@ -49,3 +49,24 @@ class Store:
         with self._connect() as db:
             rows = db.execute("SELECT payload FROM audit_events WHERE report_id = ? ORDER BY rowid", (str(report_id),)).fetchall()
         return [AuditEvent.model_validate_json(row["payload"]) for row in rows]
+
+
+    def review_relationship(self, source_id: UUID, candidate_id: UUID, decision: str, rationale: str, actor: str = "demo-operator") -> RelationshipReview:
+        review = RelationshipReview(source_report_id=source_id, candidate_report_id=candidate_id,
+                                    decision=decision, rationale=rationale, actor=actor)
+        with self._connect() as db:
+            db.execute("INSERT INTO relationship_reviews VALUES (?, ?, ?, ?)",
+                       (str(review.id), str(source_id), str(candidate_id), review.model_dump_json()))
+            event = AuditEvent(report_id=source_id, event_type="relationship.reviewed", actor=actor,
+                               detail=f"{decision}: {rationale}")
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(source_id), event.model_dump_json()))
+        return review
+
+    def relationship_reviews_for(self, report_id: UUID) -> list[RelationshipReview]:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT payload FROM relationship_reviews WHERE source_report_id = ? OR candidate_report_id = ? ORDER BY rowid DESC",
+                (str(report_id), str(report_id)),
+            ).fetchall()
+        return [RelationshipReview.model_validate_json(row["payload"]) for row in rows]
