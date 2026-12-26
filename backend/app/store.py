@@ -51,7 +51,6 @@ class Store:
             rows = db.execute("SELECT payload FROM audit_events WHERE report_id = ? ORDER BY rowid", (str(report_id),)).fetchall()
         return [AuditEvent.model_validate_json(row["payload"]) for row in rows]
 
-
     def review_relationship(self, source_id: UUID, candidate_id: UUID, decision: str, rationale: str, actor: str = "demo-operator") -> RelationshipReview:
         review = RelationshipReview(source_report_id=source_id, candidate_report_id=candidate_id,
                                     decision=decision, rationale=rationale, actor=actor)
