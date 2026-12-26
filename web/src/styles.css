@@ -67,3 +67,27 @@
 .staff-connect button:hover{color:#303329;text-decoration:underline}
 @media(max-width:760px){.staff-connect input{width:95px}.staff-connect button{font-size:7px}}
 @media(max-width:560px){.staff-connect input{width:85px}.staff-connect{gap:2px}.staff-connect button{font-size:6px;padding:4px 2px}}
+
+/* Separate public intake: no staff token or internal case data is required. */
+.public-intake-link{font:8px 'DM Mono';letter-spacing:.6px;color:#77796e;text-decoration:none;margin-left:auto;margin-right:16px}
+.public-intake-link:hover{color:#303329;text-decoration:underline}
+.public-page{min-height:100vh;background:#f4f2ec;color:#292b25;padding:0 max(22px,calc((100vw - 760px)/2));display:flex;flex-direction:column}
+.public-header{height:68px;display:flex;align-items:center;gap:22px;border-bottom:1px solid #d6d4cc;font:8px 'DM Mono';letter-spacing:.7px;color:#8b8c80}
+.public-header>a:last-child{margin-left:auto;color:#77796e;text-decoration:none}
+.public-brand{font:700 20px Manrope;letter-spacing:-1px;color:#292b25;text-decoration:none}.public-brand span{color:#7b865b}
+.public-intro{padding:64px 0 32px;max-width:570px}
+.public-intro h1{font:600 clamp(42px,7vw,64px)/.98 Manrope;letter-spacing:-2.5px;margin:17px 0}
+.public-intro h1 em{font-family:Georgia,serif;font-weight:400;color:#7a845c}
+.public-intro>p{max-width:475px;font:13px/1.7 'DM Sans';color:#797b71}
+.public-form,.public-receipt{max-width:620px;border:1px solid #d6d4cc;background:#eeece5;padding:25px}
+.public-form label{display:flex;flex-direction:column;gap:8px;margin:0 0 19px;font:9px 'DM Mono';letter-spacing:.6px;color:#85867c}
+.public-form input,.public-form textarea,.public-form select{width:100%;border:1px solid #d6d4cc;background:#f8f7f2;padding:12px;font:12px 'DM Sans';color:#292b25;outline:none;resize:vertical}
+.public-form input:focus,.public-form textarea:focus,.public-form select:focus{border-color:#7a845c}
+.public-form .form-grid{gap:16px}
+.public-disclaimer{font:10px/1.6 'DM Sans';color:#8a8b80;margin:8px 0 18px}
+.public-error{font:11px 'DM Sans';color:#9b5148}
+.public-receipt h2{font:600 24px Manrope;letter-spacing:-.7px;margin:13px 0}
+.public-receipt p{font:12px/1.7 'DM Sans';color:#77796e}
+.public-receipt b{font-family:'DM Mono';color:#35372f}
+.public-footer{margin-top:auto;padding:28px 0;display:flex;justify-content:space-between;gap:12px;font:8px 'DM Mono';letter-spacing:.5px;color:#9b9c91}
+@media(max-width:560px){.public-page{padding:0 16px}.public-header{gap:10px;font-size:7px}.public-brand{font-size:18px}.public-intro{padding:46px 0 24px}.public-intro h1{font-size:44px}.public-form,.public-receipt{padding:17px}.public-form .form-grid{grid-template-columns:1fr}.public-footer{font-size:6px}}
