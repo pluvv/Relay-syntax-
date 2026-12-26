@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
+type StaffNotification = {id:string;recipient_staff_id:string;actor:string;kind:string;title:string;body:string;report_id:string;work_order_id:string;created_at:string;read_at:string|null}
 type StaffMember = {staff_id:string;actor:string;role:string;assignable:boolean;demo:boolean;active_work_orders?:number;blocked_work_orders?:number;overdue_work_orders?:number}
 type WorkOrder = { id: string; report_id: string; title: string; description: string; assignee: string | null; assignee_id?: string | null; due_at: string | null; status: string; created_at: string; updated_at: string; report_title?: string; location_label?: string }
 type Evidence = {id:string;report_id:string;original_name:string;media_type:string;size_bytes:number;sha256:string;uploaded_by:string;created_at:string}
@@ -36,6 +37,7 @@ function OperationsDesk() {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [staffWorkload, setStaffWorkload] = useState<StaffMember[]>([])
   const [unassignedWork, setUnassignedWork] = useState(0)
+  const [notifications, setNotifications] = useState<StaffNotification[]>([])
   const [geoLatitude, setGeoLatitude] = useState('')
   const [geoLongitude, setGeoLongitude] = useState('')
   const [geoAccuracy, setGeoAccuracy] = useState('')
@@ -75,15 +77,16 @@ function OperationsDesk() {
       if (!res.ok) throw new Error(res.status === 401 ? 'Staff token required or invalid · connect with an authorised token' : res.status === 403 ? 'This staff role cannot view the operations desk' : res.status === 503 ? 'Staff authentication is not configured for this deployment' : 'API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
-      const [locations, proximity, session, directory, workload] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/locations/proximity?radius_m=100').then(r=>r.ok?r.json():null), apiFetch('/api/session').then(r=>r.ok?r.json():null), apiFetch('/api/staff').then(r=>r.ok?r.json():[]), apiFetch('/api/staff/workload').then(r=>r.ok?r.json():null)])
+      const [locations, proximity, session, directory, workload, inbox] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/locations/proximity?radius_m=100').then(r=>r.ok?r.json():null), apiFetch('/api/session').then(r=>r.ok?r.json():null), apiFetch('/api/staff').then(r=>r.ok?r.json():[]), apiFetch('/api/staff/workload').then(r=>r.ok?r.json():null), apiFetch('/api/notifications').then(r=>r.ok?r.json():null)])
       setMappedLocations(Array.isArray(locations)?locations:[]); setProximityPairs(Array.isArray(proximity?.pairs)?proximity.pairs:[]); setStaffRole(session?.role ?? '')
       setStaffMembers(Array.isArray(directory)?directory:[])
       setStaffWorkload(Array.isArray(workload?.staff)?workload.staff:[])
       setUnassignedWork(Number(workload?.unassigned_active_work_orders ?? 0))
+      setNotifications(Array.isArray(inbox?.items)?inbox.items:[])
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch (err) {
-      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setStaffMembers([]); setStaffWorkload([]); setUnassignedWork(0); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
+      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setStaffMembers([]); setStaffWorkload([]); setUnassignedWork(0); setNotifications([]); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -121,6 +124,14 @@ function OperationsDesk() {
   ]
   const dateStamp = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase()
   const counts = { open: reports.filter(r => !['verified','rejected'].includes(r.status)).length, review: reports.filter(r => ['received','under_review'].includes(r.status)).length, verify: reports.filter(r => r.status === 'awaiting_verification').length }
+
+  async function markNotificationRead(item: StaffNotification) {
+    try {
+      const response = await apiFetch('/api/notifications/' + item.id + '/read', {method:'PATCH'})
+      if (!response.ok) throw new Error('Notification could not be updated.')
+      setNotifications(current=>current.map(entry=>entry.id===item.id?{...entry,read_at:new Date().toISOString()}:entry))
+    } catch (err) { setError(err instanceof Error ? err.message : 'Notification update failed') }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setError('')
@@ -267,6 +278,7 @@ function OperationsDesk() {
         <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div><a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
         <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
+      {notifications.length > 0 && <section className="notification-inbox"><div className="notification-head"><div><div className="eyebrow">STAFF INBOX / HAND-OFFS</div><b>{notifications.filter(item=>!item.read_at).length} unread notifications</b></div><span>ASSIGNMENT UPDATES</span></div>{notifications.slice(0,5).map(item=><div className={'notification-item '+(item.read_at?'notification-read':'')} key={item.id}><div><b>{item.title}</b><p>{item.body}</p><small>{item.actor} · {time(item.created_at)}</small></div><div className="notification-actions"><button type="button" className="text-control" onClick={()=>{const parent=reports.find(report=>report.id===item.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{!item.read_at && <button type="button" className="text-control" onClick={()=>markNotificationRead(item)}>MARK READ</button>}</div></div>)}</section>}
       <section className="intro">
         <div><div className="eyebrow">CAMPUS NETWORK <span>—</span> OPERATIONS DESK / 01</div><h1>The work,<br/><em>in plain sight.</em></h1><p className="subhead">One working record of what was reported, what changed, and what still needs doing.</p></div>
         <button className="primary" onClick={() => setShowForm(true)}><Plus size={16}/> New report</button>
