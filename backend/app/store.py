@@ -13,6 +13,7 @@ class Store:
         self.path = Path(path or os.getenv("RELAY_DB_PATH", "relay-local.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
+            db.execute("PRAGMA journal_mode = WAL")
             db.execute("CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS audit_events (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
@@ -22,8 +23,9 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS staff_notifications (id TEXT PRIMARY KEY, recipient_staff_id TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def _connect(self):
-        db = sqlite3.connect(self.path)
+        db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout = 15000")
         return db
 
     def create_report(self, data: ReportCreate) -> Report:
