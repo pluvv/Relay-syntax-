@@ -54,13 +54,13 @@ export default function App() {
     setLoading(true)
     try {
       const res = await apiFetch('/api/reports')
-      if (!res.ok) throw new Error('API unavailable')
+      if (!res.ok) throw new Error(res.status === 401 ? 'Staff token required or invalid · connect with an authorised token' : res.status === 403 ? 'This staff role cannot view the operations desk' : res.status === 503 ? 'Staff authentication is not configured for this deployment' : 'API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
-    } catch {
-      setReports(demo); setQueueOrders([]); setOnline(false); setError('Showing illustrative sample records · API not connected')
+    } catch (err) {
+      setReports(demo); setQueueOrders([]); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
