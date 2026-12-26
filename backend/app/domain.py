@@ -56,6 +56,21 @@ class StatusChange(BaseModel):
     note: str = Field(min_length=3, max_length=500)
 
 
+class RelationshipReviewCreate(BaseModel):
+    decision: Literal["related", "not_related"]
+    rationale: str = Field(min_length=20, max_length=1000)
+
+
+class RelationshipReview(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    source_report_id: UUID
+    candidate_report_id: UUID
+    decision: Literal["related", "not_related"]
+    rationale: str
+    actor: str = "demo-operator"
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class VerificationSubmission(BaseModel):
     evidence_kind: Literal["on_site_inspection", "photo_reference", "document_reference", "reporter_follow_up"]
     evidence_details: str = Field(min_length=20, max_length=2000)
