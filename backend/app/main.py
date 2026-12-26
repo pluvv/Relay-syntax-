@@ -6,7 +6,7 @@ import os
 import re
 import math
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from .domain import (
@@ -45,7 +45,29 @@ def health():
 
 
 @app.post("/api/reports", response_model=Report, status_code=201)
-def submit_report(payload: ReportCreate):
+def submit_report(payload: ReportCreate, request: Request):
+    # Do not trust X-Forwarded-For unless a separately configured trusted-proxy
+    # layer has normalised it. Direct peer address is the safe default.
+    peer = request.client.host if request.client else "unknown"
+    secret = os.getenv("RELAY_PUBLIC_RATE_LIMIT_SECRET", "")
+    if not secret:
+        if os.getenv("RELAY_ENV", "development").lower() == "production":
+            raise HTTPException(status_code=503, detail="Public intake rate-limit secret is not configured")
+        secret = "relay-development-rate-limit-key-change-before-deployment"
+    client_key = hmac.new(secret.encode("utf-8"), peer.encode("utf-8"), hashlib.sha256).hexdigest()
+    try:
+        window_seconds = int(os.getenv("RELAY_PUBLIC_RATE_LIMIT_WINDOW_SECONDS", "60"))
+        max_requests = int(os.getenv("RELAY_PUBLIC_RATE_LIMIT_MAX_REQUESTS", "5"))
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Public intake rate-limit configuration is invalid") from exc
+    if not 1 <= window_seconds <= 86400 or not 1 <= max_requests <= 1000:
+        raise HTTPException(status_code=503, detail="Public intake rate-limit configuration is out of range")
+    allowed, retry_after = store.consume_public_intake_quota(
+        client_key, int(datetime.now(timezone.utc).timestamp()), window_seconds, max_requests
+    )
+    if not allowed:
+        raise HTTPException(status_code=429, detail="Too many reports submitted. Please wait before trying again.",
+                            headers={"Retry-After": str(retry_after)})
     return store.create_report(payload)
 
 
