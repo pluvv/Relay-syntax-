@@ -32,3 +32,22 @@ def test_backup_refuses_overwrite_and_same_file(tmp_path):
 def test_backup_requires_existing_source(tmp_path):
     with pytest.raises(FileNotFoundError):
         backup_database(tmp_path / "missing.sqlite3", tmp_path / "backup.sqlite3")
+
+
+def test_restore_creates_verified_new_database_without_overwriting(tmp_path):
+    from scripts.restore_db import restore_database
+
+    source = tmp_path / "source.sqlite3"
+    backup = tmp_path / "backup.sqlite3"
+    restored = tmp_path / "restored.sqlite3"
+    with sqlite3.connect(source) as db:
+        db.execute("CREATE TABLE records (value TEXT)")
+        db.execute("INSERT INTO records VALUES ('restore-check')")
+    backup_database(source, backup)
+    result = restore_database(backup, restored)
+    assert result == restored.resolve()
+    with sqlite3.connect(restored) as db:
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert db.execute("SELECT value FROM records").fetchone()[0] == "restore-check"
+    with pytest.raises(FileExistsError):
+        restore_database(backup, restored)
