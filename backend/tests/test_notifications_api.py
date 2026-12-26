@@ -41,3 +41,40 @@ def test_assignment_notification_is_private_to_recipient_and_can_be_marked_read(
     assert read.status_code == 200
     assert read.json()["read_at"] is not None
     assert client.get("/api/notifications?unread_only=true", headers=operator).json()["unread_count"] == 0
+
+
+def test_reassignment_notifies_new_recipient(monkeypatch):
+    import json
+    coordinator_token = "relay-reassign-coordinator-token-more-than-24"
+    first_token = "relay-reassign-first-operator-token-more-than-24"
+    second_token = "relay-reassign-second-operator-token-more-than-24"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        coordinator_token: {"staff_id": "coord-02", "actor": "Coordinator", "role": "coordinator"},
+        first_token: {"staff_id": "ops-11", "actor": "First Operator", "role": "operator"},
+        second_token: {"staff_id": "ops-12", "actor": "Second Operator", "role": "operator"}
+    }))
+    report = client.post("/api/reports", json={
+        "title": "Reassignment notification report",
+        "description": "A detailed report used to test reassignment notifications.",
+        "category": "Facilities",
+        "location_label": "East building",
+    }).json()
+    coordinator = {"Authorization": f"Bearer {coordinator_token}"}
+    created = client.post(f"/api/reports/{report['id']}/work-orders", headers=coordinator, json={
+        "title": "Inspect the east corridor",
+        "description": "Inspect the east corridor and document the condition found.",
+        "assignee_id": "ops-11"
+    })
+    assert created.status_code == 201
+    order = created.json()
+    reassigned = client.patch(f"/api/work-orders/{order['id']}", headers=coordinator, json={
+        "assignee_id": "ops-12"
+    })
+    assert reassigned.status_code == 200
+    assert reassigned.json()["assignee_id"] == "ops-12"
+    second = {"Authorization": f"Bearer {second_token}"}
+    inbox = client.get("/api/notifications", headers=second).json()
+    notice = next(item for item in inbox["items"] if item["work_order_id"] == order["id"])
+    assert notice["kind"] == "work_reassigned"
+    assert notice["recipient_staff_id"] == "ops-12"
