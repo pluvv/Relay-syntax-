@@ -142,3 +142,10 @@ def test_unknown_work_order_returns_not_found():
     import uuid
     response = client.get(f"/api/work-orders/{uuid.uuid4()}")
     assert response.status_code == 404
+
+
+def test_empty_work_order_patch_is_rejected():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    response = client.patch(f"/api/work-orders/{order['id']}", json={})
+    assert response.status_code == 422
