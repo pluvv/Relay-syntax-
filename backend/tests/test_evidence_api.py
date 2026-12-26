@@ -75,3 +75,31 @@ def test_viewer_cannot_upload_evidence(monkeypatch, tmp_path):
                            files={"file": ("photo.png", b"\x89PNG\r\n\x1a\n" + b"sample", "image/png")})
     assert response.status_code == 403
     assert not list(tmp_path.iterdir())
+
+def test_photo_verification_requires_a_report_linked_image(monkeypatch, tmp_path):
+    setup_staff(monkeypatch)
+    monkeypatch.setattr("app.main.EVIDENCE_DIR", tmp_path)
+    report = create_report()
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    for status in ["under_review", "accepted", "in_progress", "awaiting_verification"]:
+        changed = client.post(f"/api/reports/{report['id']}/status", headers=headers,
+                              json={"status": status, "note": "Move through test workflow."})
+        assert changed.status_code == 200
+    missing = client.post(f"/api/reports/{report['id']}/verify", headers=headers, json={
+        "evidence_kind": "photo_reference",
+        "evidence_details": "The inspected area was dry and the repaired joint remained secure.",
+        "evidence_ids": []
+    })
+    assert missing.status_code == 422
+    upload = client.post(f"/api/reports/{report['id']}/evidence", headers=headers,
+                         files={"file": ("inspection.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"photo-bytes", "image/png")})
+    assert upload.status_code == 201
+    evidence_id = upload.json()["id"]
+    verified = client.post(f"/api/reports/{report['id']}/verify", headers=headers, json={
+        "evidence_kind": "photo_reference",
+        "evidence_details": "The attached inspection image shows the repaired joint and surrounding area.",
+        "evidence_ids": [evidence_id]
+    })
+    assert verified.status_code == 200
+    history = client.get(f"/api/reports/{report['id']}/audit", headers=headers).json()
+    assert any("inspection.png" in event["detail"] for event in history)
