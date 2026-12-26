@@ -245,11 +245,6 @@ def create_work_order(report_id: UUID, payload: WorkOrderCreate, staff: dict = D
         if member is None or not member["assignable"]:
             raise HTTPException(status_code=422, detail="Assignee must be an active operator, coordinator or admin")
         payload = payload.model_copy(update={"assignee": member["actor"]})
-    if payload.assignee_id is not None:
-        member = next((item for item in staff_directory() if item["staff_id"] == payload.assignee_id), None)
-        if member is None or not member["assignable"]:
-            raise HTTPException(status_code=422, detail="Assignee must be an active operator, coordinator or admin")
-        payload = payload.model_copy(update={"assignee": member["actor"]})
     created = store.create_work_order(report_id, payload, actor=staff['actor'])
     if created.assignee_id and created.assignee_id != staff["staff_id"]:
         store.create_notification(StaffNotification(
