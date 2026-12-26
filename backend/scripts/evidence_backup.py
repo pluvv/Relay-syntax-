@@ -58,8 +58,11 @@ def backup_evidence(database: str | Path, evidence_dir: str | Path, output: str 
                 name = record["storage_name"]
                 if not re.fullmatch(r"[0-9a-fA-F-]{36}\\.(jpg|png|pdf)", name):
                     raise ValueError(f"Unsafe evidence storage name in database: {name}")
-                path = (root / name).resolve()
-                if path.parent != root or not path.is_file() or path.is_symlink():
+                original_path = root / name
+                if original_path.is_symlink():
+                    raise ValueError(f"Evidence symlinks are not accepted: {name}")
+                path = original_path.resolve()
+                if path.parent != root or not path.is_file():
                     raise FileNotFoundError(f"Evidence file is missing or unsafe: {name}")
                 data = path.read_bytes()
                 if len(data) != record["size_bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
