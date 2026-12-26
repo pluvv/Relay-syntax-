@@ -31,7 +31,9 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Work-stage filters for incoming, review, accepted, in-motion and verification
 - [x] Data-derived site register and location filtering
 - [x] Case detail, related leads, human review and case history
-- [ ] Geographic map using verified coordinates (not guessed pins)
+- [x] Coordinator-recorded GPS/official-geocode coordinates with source and accuracy metadata
+- [x] Authenticated geographic register and case-level OpenStreetMap view; only reports with explicitly recorded coordinates are mapped
+- [ ] Independent coordinate validation, bulk geocoding workflow and multi-pin cluster analysis
 - [x] Dedicated coordination queue across all work orders
 - [x] Filter queue by lifecycle state, owner text and overdue status
 - [x] Show parent case and reported location alongside each work order
