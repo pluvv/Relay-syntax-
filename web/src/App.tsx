@@ -458,23 +458,133 @@ function PublicReportPage() {
   </main></>
 }
 
-function RelayPresence({ mode }: { mode: 'standby' | 'listening' | 'analysing' | 'responding' }) {
-  return <section className={`presence-stage presence-${mode}`} aria-label="RELAY intelligence presence">
+type RelayMode = 'standby' | 'listening' | 'analysing' | 'responding'
+
+type SpeechRecognitionResultEvent = Event & { results: ArrayLike<ArrayLike<{ transcript: string }>> }
+type SpeechRecognitionLike = {
+  lang: string
+  interimResults: boolean
+  maxAlternatives: number
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionLike
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike
+}
+
+function RelayPresence({ mode }: { mode: RelayMode }) {
+  return <section className={`presence-stage presence-${mode}`} aria-label="SENTINEL intelligence presence">
     <div className="presence-orbit orbit-one"/><div className="presence-orbit orbit-two"/><div className="presence-orbit orbit-three"/>
     <div className="presence-core"><div className="core-ring ring-a"/><div className="core-ring ring-b"/><div className="core-ring ring-c"/><div className="core-eye"><span/><i/></div></div>
-    <div className="presence-coordinate coordinate-top">R / 01 <span>NETWORK INTELLIGENCE</span></div>
-    <div className="presence-coordinate coordinate-bottom">LOCAL INTERFACE <span>VOICE LINK NOT CONNECTED</span></div>
-    <div className="presence-readout"><span className="presence-led"/>{mode === 'standby' ? 'STANDING BY' : mode === 'listening' ? 'RECEIVING COMMAND' : mode === 'analysing' ? 'ROUTING REQUEST' : 'RESPONSE READY'}</div>
-    <div className="presence-controls" aria-label="Presence state"><span>CORE / {mode.toUpperCase()}</span></div>
+    <div className="presence-coordinate coordinate-top">S / 01 <span>SENTINEL INTELLIGENCE</span></div>
+    <div className="presence-coordinate coordinate-bottom">RELAY NETWORK <span>VOICE INTERFACE / READY</span></div>
+    <div className="presence-readout"><span className="presence-led"/>{mode === 'standby' ? 'STANDING BY' : mode === 'listening' ? 'LISTENING' : mode === 'analysing' ? 'ASSESSING REQUEST' : 'RESPONSE READY'}</div>
+    <div className="presence-controls" aria-label="Presence state"><span>SENTINEL / {mode.toUpperCase()}</span></div>
   </section>
 }
 
 function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: string) => void }) {
-  const [mode, setMode] = useState<'standby' | 'listening' | 'analysing' | 'responding'>('standby')
+  const [mode, setMode] = useState<RelayMode>('standby')
   const [menuOpen, setMenuOpen] = useState(false)
   const [command, setCommand] = useState('')
   const [reply, setReply] = useState('')
   const [lastCommand, setLastCommand] = useState('')
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [micActive, setMicActive] = useState(false)
+  const [voiceNotice, setVoiceNotice] = useState('VOICE OUTPUT ENABLED · MICROPHONE AVAILABLE ON SUPPORTED BROWSERS')
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const timersRef = useRef<number[]>([])
+  const recognitionConstructor = typeof window !== 'undefined'
+    ? ((window as SpeechRecognitionWindow).SpeechRecognition || (window as SpeechRecognitionWindow).webkitSpeechRecognition)
+    : undefined
+  const speak = (message: string) => {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(message)
+    const voices = window.speechSynthesis.getVoices()
+    utterance.voice = voices.find(voice => /^en-GB/i.test(voice.lang)) || voices.find(voice => /^en/i.test(voice.lang)) || null
+    utterance.lang = utterance.voice?.lang || 'en-GB'
+    utterance.rate = 0.88
+    utterance.pitch = 0.72
+    utterance.volume = 0.92
+    window.speechSynthesis.speak(utterance)
+  }
+  const submitCommand = (raw: string) => {
+    const text = raw.trim()
+    if (!text || mode !== 'standby') return
+    setLastCommand(text)
+    setCommand('')
+    setMode('listening')
+    setReply('Understood. Assessing your request.')
+    const lower = text.toLowerCase()
+    const destination = /public intake|submit report|new report/.test(lower) ? 'report'
+      : /notification|inbox|hand.?off/.test(lower) ? 'notifications'
+      : /sentinel|investigat|related report/.test(lower) ? 'cases'
+      : /map|geograph|location|nearby/.test(lower) ? 'geography'
+      : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
+      : /evidence|verification|verify/.test(lower) ? 'cases'
+      : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
+    const response = destination
+      ? 'Request understood. Opening ' + (destination === 'report' ? 'public intake' : destination === 'notifications' ? 'staff notifications' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register. Select a case to inspect its SENTINEL investigation and evidence details') + '.'
+      : 'I can open cases, SENTINEL investigations, maps, work orders, staff notifications, evidence, or public intake. Choose a case to inspect its evidence-backed investigation leads. I do not infer causes or change operational records on your behalf.'
+    setMode('analysing')
+    timersRef.current.push(window.setTimeout(() => {
+      setReply(response)
+      setMode('responding')
+      speak(response)
+      if (destination) {
+        timersRef.current.push(window.setTimeout(() => {
+          if (destination === 'report') window.location.assign(import.meta.env.BASE_URL + 'report')
+          else onOpenOperations(destination)
+        }, voiceEnabled ? Math.min(2600, Math.max(1100, response.length * 38)) : 650))
+      } else {
+        timersRef.current.push(window.setTimeout(() => setMode('standby'), voiceEnabled ? 3500 : 1800))
+      }
+    }, 420))
+  }
+  const startListening = () => {
+    if (!recognitionConstructor) {
+      setVoiceNotice('MICROPHONE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY CHROME OR EDGE.')
+      return
+    }
+    if (micActive) {
+      recognitionRef.current?.stop()
+      setMicActive(false)
+      return
+    }
+    try {
+      const recognition = new recognitionConstructor()
+      recognition.lang = 'en-GB'
+      recognition.interimResults = false
+      recognition.maxAlternatives = 1
+      recognition.onresult = event => {
+        const transcript = event.results[0]?.[0]?.transcript || ''
+        setMicActive(false)
+        if (transcript) submitCommand(transcript)
+      }
+      recognition.onerror = () => {
+        setMicActive(false)
+        setVoiceNotice('MICROPHONE INPUT ENDED. CHECK BROWSER PERMISSION AND TRY AGAIN.')
+      }
+      recognition.onend = () => setMicActive(false)
+      recognitionRef.current = recognition
+      setMicActive(true)
+      setVoiceNotice('MICROPHONE ACTIVE · SPEAK A SHORT COMMAND')
+      recognition.start()
+    } catch {
+      setMicActive(false)
+      setVoiceNotice('MICROPHONE COULD NOT START. CHECK BROWSER PERMISSION.')
+    }
+  }
+  useEffect(() => () => {
+    timersRef.current.forEach(window.clearTimeout)
+    recognitionRef.current?.stop()
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [])
   useEffect(() => {
     if (!menuOpen) return
     const menu = document.getElementById('command-menu')
@@ -506,10 +616,10 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
     }
   }, [menuOpen])
   return <main className="command-centre">
-    <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> LOCAL INTERFACE / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
+    <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>SENTINEL / INTELLIGENCE SYSTEM</span><span><i/> NETWORK / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
     {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" role="dialog" aria-modal="true" aria-label="RELAY sections">
       <div className="eyebrow">NAVIGATION / 01—08</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
-      <a href="/report"><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
+      <a href={import.meta.env.BASE_URL + 'report'}><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>03</span><b>SENTINEL</b><small>Select a case to inspect investigation leads</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('geography')}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>05</span><b>Work orders</b><small>Ownership, assignments and due actions</small></button>
@@ -519,41 +629,23 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
       <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
     </nav></>}
     <div className="command-body">
-      <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. It surfaces connections, keeps evidence in view, and leaves consequential decisions with people.</p>
-      <form className="command-console" onSubmit={(event: FormEvent) => {
-        event.preventDefault()
-        const text = command.trim()
-        if (!text || mode !== 'standby') return
-        setLastCommand(text); setCommand(''); setMode('listening'); setReply('Receiving your request…')
-        const lower = text.toLowerCase()
-        const destination = /public intake|submit report|new report/.test(lower) ? 'report'
-          : /notification|inbox|hand.?off/.test(lower) ? 'notifications'
-          : /sentinel|investigat|related report/.test(lower) ? 'cases'
-          : /map|geograph|location|nearby/.test(lower) ? 'geography'
-          : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
-          : /evidence|verification|verify/.test(lower) ? 'cases'
-          : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
-        window.setTimeout(() => {
-          setMode('analysing')
-          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, SENTINEL, maps, work orders, staff notifications, evidence, or public intake. Choose a case to inspect its investigation and evidence. Live conversational AI and voice are not connected yet.')
-          window.setTimeout(() => {
-            setMode('responding')
-            if (destination) {
-              setReply('Opening ' + (destination === 'report' ? 'public intake' : destination === 'notifications' ? 'staff notifications' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register. Select a case to inspect its SENTINEL and evidence details') + '.')
-              window.setTimeout(() => destination === 'report' ? window.location.assign(import.meta.env.BASE_URL + 'report') : onOpenOperations(destination), 650)
-            } else {
-              window.setTimeout(() => setMode('standby'), 1400)
-            }
-          }, 450)
-        }, 350)
-      }}>
-        <label htmlFor="relay-command">COMMAND CONSOLE <span>TEXT ROUTING / VOICE OFFLINE</span></label><span className="command-hint" id="relay-command-hint">A navigation shortcut · Try a destination or operational module.</span>
-        <div className="command-console-row"><input id="relay-command" maxLength={180} autoComplete="off" aria-describedby="relay-command-hint" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open cases”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
-        {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'RELAY / CONSOLE'}</span><p>{reply}</p></div>}
+      <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. SENTINEL helps surface patterns worth investigating — with evidence, limits and human judgement kept in view.</p>
+      <form className="command-console" onSubmit={(event: FormEvent) => { event.preventDefault(); submitCommand(command) }}>
+        <label htmlFor="relay-command">SENTINEL <span>INTELLIGENCE CONSOLE</span></label><span className="command-hint" id="relay-command-hint">Ask to open a workspace or operational module. Consequential decisions stay with people.</span>
+        <div className="command-console-row"><input id="relay-command" maxLength={180} autoComplete="off" aria-describedby="relay-command-hint" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open investigations”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
+        <div className="sentinel-quick-actions" aria-label="Suggested commands">
+          {['Open investigations','Show the map','View work orders'].map(item=><button type="button" key={item} disabled={mode !== 'standby'} onClick={()=>submitCommand(item)}>{item}<span>↗</span></button>)}
+        </div>
+        <div className="sentinel-voice-row">
+          <button type="button" className={voiceEnabled?'voice-toggle is-enabled':'voice-toggle'} aria-pressed={voiceEnabled} onClick={()=>{setVoiceEnabled(v=>{if(v&&'speechSynthesis'in window)window.speechSynthesis.cancel();return !v})}}>{voiceEnabled?'VOICE ON':'VOICE OFF'} <span>{voiceEnabled?'◖':'○'}</span></button>
+          <button type="button" className={micActive?'voice-mic is-active':'voice-mic'} onClick={startListening} disabled={mode !== 'standby'} aria-label={micActive?'Stop microphone':'Start microphone'}>{micActive?'STOP LISTENING':'SPEAK A COMMAND'} <span>◉</span></button>
+        </div>
+        <p className="voice-notice" aria-live="polite">{voiceNotice}</p>
+        {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'SENTINEL / RESPONSE'}</span><p>{reply}</p></div>}
       </form><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
       <RelayPresence mode={mode}/>
     </div>
-    <footer className="command-footer"><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>INDEPENDENT SYSTEM · HUMAN-LED OPERATIONS</span></footer>
+    <footer className="command-footer"><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>SENTINEL / EXPLAINABLE · HUMAN-LED INTELLIGENCE</span></footer>
   </main>
 }
 
