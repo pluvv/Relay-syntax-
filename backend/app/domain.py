@@ -170,3 +170,16 @@ class LocationUpdate(BaseModel):
     accuracy_m: float | None = Field(default=None, gt=0, le=10000)
     method: Literal["manual_gps", "official_geocode"]
     source_note: str = Field(min_length=10, max_length=500)
+
+
+class StaffNotification(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    recipient_staff_id: str
+    actor: str
+    kind: Literal["work_assigned", "work_reassigned"]
+    title: str = Field(min_length=3, max_length=160)
+    body: str = Field(min_length=3, max_length=500)
+    report_id: UUID
+    work_order_id: UUID
+    created_at: datetime = Field(default_factory=utc_now)
+    read_at: datetime | None = None
