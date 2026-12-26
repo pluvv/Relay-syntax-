@@ -29,13 +29,15 @@ jobs:
           node-version: '20'
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Install frontend dependencies
         working-directory: web
         run: npm install
       - name: Build static preview
         working-directory: web
         run: |
-          npm run build
+          npm run build -- --mode pages
           cp dist/index.html dist/404.html
         env:
           VITE_RELAY_API: ''
