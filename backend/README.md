@@ -19,7 +19,7 @@ In a separate PowerShell window, with the same RELAY_DB_PATH environment variabl
 
     python -m scripts.seed_demo
 
-The script only seeds an empty database and labels every sample as synthetic.
+The script only seeds an empty database, creates five explicitly synthetic campus reports plus two sample work orders, and labels all records as synthetic.
 
 ## Tests
 
