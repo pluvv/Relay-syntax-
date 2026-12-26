@@ -238,5 +238,380 @@
       "location_label": "North block · Level 1"
     },
     "related": false
+  },
+  {
+    "a": {
+      "title": "Repeated ceiling drip in west wing",
+      "description": "Water continues to fall from the ceiling outside room 214.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "b": {
+      "title": "Wet carpet below west wing ceiling",
+      "description": "Water from the ceiling has soaked the carpet outside room 214.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "West wing ceiling leak",
+      "description": "A damp ceiling tile is leaking into the corridor.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "b": {
+      "title": "Corridor ceiling tile saturated",
+      "description": "The ceiling tile is wet and dripping in the west wing corridor.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Lift not stopping at floor three",
+      "description": "The passenger lift bypasses the third floor.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "b": {
+      "title": "Elevator skips level three",
+      "description": "Residents cannot use the lift to reach floor three.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Residence A lift door stuck",
+      "description": "The elevator doors remain open and the lift is unavailable.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "b": {
+      "title": "Passenger elevator out of service",
+      "description": "The lift is not operating in residence block A.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Chemistry lab extractor stopped",
+      "description": "The fume extraction fan is not drawing air from the bench.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "b": {
+      "title": "No airflow at chemistry hood",
+      "description": "The extraction hood has lost suction in the same laboratory.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Science lab extractor alarm",
+      "description": "The ventilation system reports a fault and the fan is silent.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "b": {
+      "title": "Lab 2 ventilation failure",
+      "description": "The extraction fan is not running in the chemistry room.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "South gate access reader failed",
+      "description": "The card reader flashes red for every valid campus card.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "b": {
+      "title": "Campus cards rejected at south entrance",
+      "description": "The entrance reader does not recognise staff or student cards.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "South gate card scanner offline",
+      "description": "The access terminal has no network connection.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "b": {
+      "title": "Entrance reader unavailable",
+      "description": "The badge scanner at the south gate is not responding.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Rainwater entering archive store",
+      "description": "Water is seeping under the archive room door after rainfall.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "b": {
+      "title": "Damp boxes in basement archive",
+      "description": "Stored cartons are wet near the archive entrance after rain.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Archive basement water ingress",
+      "description": "A puddle has formed beside the basement archive doorway.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "b": {
+      "title": "Water under library storage door",
+      "description": "Rainwater is collecting on the floor outside the archive store.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Lecture hall projector has no image",
+      "description": "The projector powers on but displays a blank screen.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "b": {
+      "title": "Hall 1 projector signal missing",
+      "description": "The auditorium projector shows no picture from connected devices.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Auditorium display system blank",
+      "description": "The main projector receives no video signal during setup.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "b": {
+      "title": "Projector input failure in Hall One",
+      "description": "The auditorium display remains blank despite a powered projector.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Library reading room too warm",
+      "description": "Students report high temperature and poor comfort.",
+      "category": "facilities",
+      "location_label": "Central library · Level 1"
+    },
+    "b": {
+      "title": "Library reading room lights flicker",
+      "description": "Several ceiling lights pulse intermittently during use.",
+      "category": "facilities",
+      "location_label": "Central library · Level 1"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Cafeteria water dispenser empty",
+      "description": "The drinking water unit needs refilling.",
+      "category": "facilities",
+      "location_label": "Main cafeteria"
+    },
+    "b": {
+      "title": "Cafeteria floor tile cracked",
+      "description": "A tile near the serving counter is loose and uneven.",
+      "category": "facilities",
+      "location_label": "Main cafeteria"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Sports hall scoreboard frozen",
+      "description": "The score display no longer updates during matches.",
+      "category": "equipment",
+      "location_label": "Indoor sports hall"
+    },
+    "b": {
+      "title": "Sports hall basketball hoop loose",
+      "description": "The hoop support needs inspection before play.",
+      "category": "equipment",
+      "location_label": "Indoor sports hall"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Chemistry lab tap dripping",
+      "description": "A sink tap continues to drip after being closed.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "b": {
+      "title": "Chemistry lab stool damaged",
+      "description": "A laboratory stool has a broken leg and is unsafe.",
+      "category": "facilities",
+      "location_label": "Science block · Lab 2"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "South gate access reader failed",
+      "description": "The card reader flashes red for every valid campus card.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "b": {
+      "title": "South gate pothole reported",
+      "description": "A deep pothole has formed in the vehicle lane.",
+      "category": "security",
+      "location_label": "South gate"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Residence A lift door stuck",
+      "description": "The elevator doors remain open and the lift is unavailable.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "b": {
+      "title": "Residence A corridor smells of paint",
+      "description": "A strong paint odour remains after room refurbishment.",
+      "category": "accessibility",
+      "location_label": "Residence block A"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Auditorium projector has no image",
+      "description": "The projector powers on but displays a blank screen.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "b": {
+      "title": "Auditorium microphone battery depleted",
+      "description": "The handheld microphone switches off during announcements.",
+      "category": "av equipment",
+      "location_label": "Auditorium · Hall 1"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Archive basement water ingress",
+      "description": "A puddle has formed beside the basement archive doorway.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "b": {
+      "title": "Archive catalogue search unavailable",
+      "description": "The library catalogue page returns an error for all searches.",
+      "category": "facilities",
+      "location_label": "Library · Basement"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "West wing ceiling leak",
+      "description": "A damp ceiling tile is leaking into the corridor.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "b": {
+      "title": "West wing fire exit sign dim",
+      "description": "The illuminated exit sign is difficult to read.",
+      "category": "facilities",
+      "location_label": "West wing · Level 2"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Library wireless network outage",
+      "description": "Visitors cannot connect to the library Wi-Fi.",
+      "category": "services",
+      "location_label": "Central library"
+    },
+    "b": {
+      "title": "Library book return machine jam",
+      "description": "The book return slot is not accepting returned books.",
+      "category": "services",
+      "location_label": "Central library"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Cafeteria queue delay",
+      "description": "Students are waiting too long at the lunch counter.",
+      "category": "service",
+      "location_label": "Main cafeteria"
+    },
+    "b": {
+      "title": "Cafeteria allergen labels missing",
+      "description": "Food labels do not identify common allergens.",
+      "category": "service",
+      "location_label": "Main cafeteria"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "North block corridor leak",
+      "description": "Water is dripping from a pipe above the corridor.",
+      "category": "facilities",
+      "location_label": "North block · Level 1"
+    },
+    "b": {
+      "title": "North block corridor light failed",
+      "description": "A ceiling light has stopped working in the corridor.",
+      "category": "facilities",
+      "location_label": "North block · Level 1"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Computer lab power outage",
+      "description": "Desktop stations have lost electrical supply.",
+      "category": "electrical",
+      "location_label": "Technology block · Lab 3"
+    },
+    "b": {
+      "title": "Computer lab keyboard keys missing",
+      "description": "Several keyboards are missing keycaps and need replacement.",
+      "category": "electrical",
+      "location_label": "Technology block · Lab 3"
+    },
+    "related": false
   }
 ]
