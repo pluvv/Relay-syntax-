@@ -40,7 +40,7 @@ jobs:
           npm run build -- --mode pages
           cp dist/index.html dist/404.html
         env:
-          VITE_RELAY_API: ''
+          VITE_RELAY_API: ${{ vars.VITE_RELAY_API }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
