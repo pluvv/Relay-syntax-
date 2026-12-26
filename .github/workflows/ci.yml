@@ -17,6 +17,7 @@ jobs:
       - run: python -m pytest -q
         env:
           RELAY_PUBLIC_RATE_LIMIT_MAX_REQUESTS: '500'
+          RELAY_PUBLIC_RATE_LIMIT_SECRET: 'ci-only-test-secret-not-for-deployment'
       - run: python -m benchmarks.run_relationship_benchmark
   web:
     runs-on: ubuntu-latest
