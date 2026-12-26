@@ -80,6 +80,20 @@ test('coordinator creates a work order assigned to a configured operator', async
     if (path === '/api/reports/' + report.id + '/related') return json({ suggestions: [] })
     if (path === '/api/reports/' + report.id + '/investigation') return json({ summary: 'No additional leads.', leads: [], notice: 'Human review required.' })
     if (path === '/api/reports/' + report.id + '/relationships') return json([])
+    if (path === '/api/work-orders/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' && method === 'PATCH') {
+      const payload = request.postDataJSON()
+      orders = orders.map(order => order.id === 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+        ? {...order, assignee_id: payload.assignee_id, assignee: staff.find(person => person.staff_id === payload.assignee_id)?.actor ?? null}
+        : order)
+      return json(orders[0])
+    }
+    if (path === '/api/work-orders/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/assignment-suggestions') {
+      return json({
+        work_order_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        suggestions: [{staff_id:'ops-01',actor:'Morgan Lee',role:'operator',active_work_orders:0,blocked_work_orders:0,overdue_work_orders:0,reason:'0 active assignments, 0 blocked, 0 overdue. Workload indicators only; confirm skills, availability and location.'}],
+        notice: 'Suggestions are workload-based prompts, not capacity or competence assessments. A coordinator must confirm suitability and assign manually.'
+      })
+    }
     if (path === '/api/reports/' + report.id + '/work-orders') {
       if (method === 'POST') {
         const payload = request.postDataJSON()
@@ -117,4 +131,9 @@ test('coordinator creates a work order assigned to a configured operator', async
 
   await expect(page.getByText('OWNER / Morgan Lee', { exact: true })).toBeVisible()
   await expect(page.getByText('Inspect the north stairwell').first()).toBeVisible()
+  await page.getByRole('button', { name: /suggest an owner/i }).click()
+  await expect(page.getByText('WORKLOAD SIGNALS / COORDINATOR DECISION REQUIRED')).toBeVisible()
+  await expect(page.getByText('0 active · 0 blocked · 0 overdue')).toBeVisible()
+  await page.getByRole('button', { name: 'ASSIGN', exact: true }).click()
+  await expect(page.getByText('OWNER / Morgan Lee', { exact: true })).toBeVisible()
 })
