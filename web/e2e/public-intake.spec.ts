@@ -111,6 +111,6 @@ test('coordinator creates a work order assigned to a configured operator', async
   await page.getByLabel('ASSIGN TO STAFF').selectOption('ops-01')
   await page.getByRole('button', { name: /create work order/i }).click()
 
-  await expect(page.getByText('OWNER / Morgan Lee')).toBeVisible()
+  await expect(page.getByText('OWNER / Morgan Lee', { exact: true })).toBeVisible()
   await expect(page.getByText('Inspect the north stairwell')).toBeVisible()
 })
