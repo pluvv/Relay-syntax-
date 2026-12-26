@@ -131,3 +131,12 @@
 .geo-capture-form input,.geo-capture-form textarea,.geo-capture-form select{width:100%;padding:9px;border:1px solid #d3d2c8;background:#f8f7f1;color:#45473e;font:10px 'DM Sans';outline:none}
 .geo-capture-form small{font:8px/1.6 'DM Mono';color:#929387}
 @media(max-width:760px){.geo-register-list{grid-template-columns:1fr}.geo-register{padding:17px}.geo-register-head{flex-direction:column}}
+
+.geo-proximity{margin-top:14px;padding-top:13px;border-top:1px solid #d3d2c8}
+.geo-pair{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #d8d7ce}
+.geo-pair>span{font:9px 'DM Mono';color:#9a9b8f}
+.geo-pair>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.geo-pair b{font:600 9px 'DM Sans';color:#5d6248}
+.geo-pair small{font:8px 'DM Mono';color:#8c8e82;overflow-wrap:anywhere}
+.geo-pair strong{font:10px 'DM Mono';color:#747b57;white-space:nowrap}
+.geo-disclaimer{display:block;margin-top:9px;font:8px/1.6 'DM Mono';color:#99998e}
