@@ -15,7 +15,9 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Human relationship decisions with required rationale
 - [x] Relationship decisions written to the audit history
 - [x] Verification endpoint requires a structured evidence description
-- [ ] Authenticated staff identities and role-based permissions
+- [x] Environment-configured bearer-token staff identities and server-side role gates
+- [x] Actor attribution for relationship and work-order audit events
+- [ ] Managed staff directory, token expiry, MFA and revocation service
 - [ ] Actual evidence-file upload, retention and review
 - [x] Work orders linked to reports, with instructions, free-text assignees and due dates
 - [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
@@ -51,6 +53,6 @@ RELAY is being built as a human-led operations system. The interface should make
 
 ## Release gates
 
-The current repository is a hackathon prototype, not a production operations system. Authentication, role enforcement, authenticated assignees, secure evidence storage, privacy review, backup/recovery, abuse controls, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
+The current repository is a hackathon prototype, not a production operations system. Managed staff accounts, token expiry/MFA, authenticated assignees, secure evidence storage, privacy review, backup/recovery, rate limiting/abuse controls, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
 
 Do not mark a checkbox complete until implementation and reproducible test evidence exist.
