@@ -21,7 +21,7 @@ test('pop-up navigation opens the selected operations module', async ({ page }) 
 
 test('text command animates the presence and routes to the map without claiming AI or voice', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel('COMMAND CONSOLE').locator('..').getByRole('textbox').fill('show me the map')
+  await page.getByRole('textbox').fill('show me the map')
   await page.getByRole('button', { name: 'Send command' }).click()
   await expect(page.getByText('RESPONSE READY')).toBeVisible()
   await expect(page.getByText(/Opening geographic intelligence/i)).toBeVisible()
@@ -35,4 +35,18 @@ test('command centre fits a narrow mobile viewport without horizontal overflow',
   expect(widths.body).toBeLessThanOrEqual(widths.viewport)
   await page.getByRole('button', { name: /explore/i }).click()
   await expect(page.getByRole('dialog', { name: /relay sections/i })).toBeVisible()
+})
+
+test('command console can open public intake without entering the staff desk', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('textbox').fill('open public intake')
+  await page.getByRole('button', { name: 'Send command' }).click()
+  await expect(page.getByRole('heading', { name: /tell us what you noticed/i })).toBeVisible()
+})
+
+test('notifications remains a navigable module when the inbox is empty', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /explore/i }).click()
+  await page.getByRole('dialog', { name: /relay sections/i }).getByRole('button', { name: /notifications/i }).click()
+  await expect(page.getByText('STAFF INBOX / HAND-OFFS')).toBeVisible()
 })
