@@ -115,3 +115,34 @@ def test_staff_token_configuration_rejects_weak_tokens_and_oversized_actor(monke
     }
     monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps(long_actor))
     assert client.get("/api/session").status_code == 503
+
+
+def test_expired_staff_token_is_rejected_and_not_listed(monkeypatch):
+    import datetime
+    expired = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=1)).isoformat()
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Former coordinator", "role": "coordinator", "expires_at": expired}
+    }))
+    assert client.get("/api/session", headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 401
+    assert client.get("/api/staff", headers={"Authorization": f"Bearer {TOKEN}"}).status_code == 401
+
+
+def test_unexpired_staff_token_remains_available(monkeypatch):
+    import datetime
+    future = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=30)).isoformat()
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Current coordinator", "role": "coordinator", "expires_at": future}
+    }))
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    assert client.get("/api/session", headers=headers).status_code == 200
+    assert client.get("/api/staff", headers=headers).json()[0]["actor"] == "Current coordinator"
+
+
+def test_staff_token_expiry_requires_timezone(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Coordinator", "role": "coordinator", "expires_at": "2030-01-01T00:00:00"}
+    }))
+    assert client.get("/api/session").status_code == 503
