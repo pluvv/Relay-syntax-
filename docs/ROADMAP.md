@@ -28,7 +28,9 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Data-derived site register and location filtering
 - [x] Case detail, related leads, human review and case history
 - [ ] Geographic map using verified coordinates (not guessed pins)
-- [ ] Dedicated coordination queue across all work orders
+- [x] Dedicated coordination queue across all work orders
+- [x] Filter queue by lifecycle state, owner text and overdue status
+- [x] Show parent case and reported location alongside each work order
 - [ ] Time-range filtering and workload ownership
 - [ ] Accessible public reporting flow
 - [ ] Repeatable seeded campus scenario and guided demo
