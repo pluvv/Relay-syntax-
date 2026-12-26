@@ -57,6 +57,22 @@ app.add_middleware(
 store = Store()
 
 
+@app.middleware("http")
+async def security_response_headers(request: Request, call_next):
+    """Apply conservative browser and caching headers to every API response."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    if os.getenv("RELAY_ENV", "development").lower() == "production":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return response
+
+
 @app.get("/api/session")
 def session(staff: dict = Depends(current_staff)):
     return staff
