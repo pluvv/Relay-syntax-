@@ -26,9 +26,9 @@ def _configured_tokens() -> dict:
     if not isinstance(parsed, dict):
         raise HTTPException(status_code=503, detail="Staff authentication configuration must be an object")
     for token, profile in parsed.items():
-        if not isinstance(token, str) or len(token) < 24 or not isinstance(profile, dict):
+        if not isinstance(token, str) or not 32 <= len(token) <= 256 or any(char.isspace() for char in token) or not isinstance(profile, dict):
             raise HTTPException(status_code=503, detail="Staff token entries are invalid")
-        if profile.get("role") not in VALID_ROLES or not isinstance(profile.get("actor"), str) or not profile["actor"].strip():
+        if (profile.get("role") not in VALID_ROLES or not isinstance(profile.get("actor"), str)\n                or not 1 <= len(profile["actor"].strip()) <= 80):
             raise HTTPException(status_code=503, detail="Staff token profile requires actor and valid role")
         staff_id = profile.get("staff_id")
         if staff_id is not None and (not isinstance(staff_id, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}", staff_id)):
