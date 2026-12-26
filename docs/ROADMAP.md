@@ -9,6 +9,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Audit events for status changes
 - [x] Backend tests in GitHub Actions
 - [x] Development-only local CORS defaults and explicit HTTPS origin allowlist in production
+- [x] API response security headers and no-store caching for API responses
+- [x] SQLite WAL journaling and bounded busy timeout for concurrent access
 
 ## Milestone 1 — credible case workflow
 - [x] Explainable lexical related-report baseline
@@ -17,6 +19,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Relationship decisions written to the audit history
 - [x] Verification endpoint requires a structured evidence description
 - [x] Environment-configured bearer-token staff identities and server-side role gates
+- [x] Minimum token length, token format and bounded staff display-name validation
 - [x] Actor attribution for relationship and work-order audit events
 - [x] Environment-derived staff directory with stable IDs and token-free read API
 - [ ] Database-managed accounts, token expiry, MFA and revocation service
