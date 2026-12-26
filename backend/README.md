@@ -131,3 +131,11 @@ py -m scripts.backup_db --output .\\backups\\relay-manual.sqlite3
 ```
 
 The utility uses SQLite's online backup API, checks the resulting database integrity, and refuses to overwrite an existing file. If `--source` is omitted it uses `RELAY_DB_PATH` (or `relay-local.sqlite3`). The utility backs up the database only; it does not include files in `RELAY_EVIDENCE_DIR`. Back up that private evidence directory separately using an approved secure backup process. Test restoration regularly before relying on backups.
+
+To restore a backup into a **new** database file without overwriting an existing file:
+
+```powershell
+py -m scripts.restore_db --source .\\backups\\relay-manual.sqlite3 --output .\\relay-restored.sqlite3
+```
+
+This checks the restored database integrity. It deliberately does not replace the active database automatically. Validate the restored reports and separately restore the matching evidence directory before changing `RELAY_DB_PATH`.
