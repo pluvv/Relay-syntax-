@@ -5,8 +5,9 @@ type WorkOrder = { id: string; report_id: string; title: string; description: st
 type Evidence = {id:string;report_id:string;original_name:string;media_type:string;size_bytes:number;sha256:string;uploaded_by:string;created_at:string}
 type Report = {
   id: string; title: string; description: string; category: string;
-  location_label: string; status: string; created_at: string;
+  location_label: string; latitude?: number | null; longitude?: number | null; location_accuracy_m?: number | null; location_method?: string | null; location_source_note?: string | null; status: string; created_at: string;
 }
+type MappedLocation = {report_id:string;title:string;location_label:string;status:string;latitude:number;longitude:number;accuracy_m:number|null;method:string;source_note:string;updated_at:string}
 const API = import.meta.env.VITE_RELAY_API ?? 'http://127.0.0.1:8000'
 function apiFetch(path: string, init: RequestInit = {}) {
   const token = localStorage.getItem('relay_staff_token')
@@ -28,6 +29,13 @@ function OperationsDesk() {
   const [siteFilter, setSiteFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [online, setOnline] = useState(false)
+  const [mappedLocations, setMappedLocations] = useState<MappedLocation[]>([])
+  const [staffRole, setStaffRole] = useState('')
+  const [geoLatitude, setGeoLatitude] = useState('')
+  const [geoLongitude, setGeoLongitude] = useState('')
+  const [geoAccuracy, setGeoAccuracy] = useState('')
+  const [geoMethod, setGeoMethod] = useState('manual_gps')
+  const [geoSourceNote, setGeoSourceNote] = useState('')
   const [staffToken, setStaffToken] = useState(() => localStorage.getItem('relay_staff_token') ?? '')
   const [tokenDraft, setTokenDraft] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -61,10 +69,12 @@ function OperationsDesk() {
       if (!res.ok) throw new Error(res.status === 401 ? 'Staff token required or invalid · connect with an authorised token' : res.status === 403 ? 'This staff role cannot view the operations desk' : res.status === 503 ? 'Staff authentication is not configured for this deployment' : 'API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
+      const [locations, session] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/session').then(r=>r.ok?r.json():null)])
+      setMappedLocations(Array.isArray(locations)?locations:[]); setStaffRole(session?.role ?? '')
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch (err) {
-      setReports(demo); setQueueOrders([]); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
+      setReports(demo); setQueueOrders([]); setMappedLocations([]); setStaffRole(''); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -125,6 +135,26 @@ function OperationsDesk() {
       if (!res.ok) throw new Error('This transition is not available.')
       const updated = await res.json(); setSelected(updated); await refresh()
     } catch (err) { setError(err instanceof Error ? err.message : 'Update failed') }
+  }
+
+
+  async function saveCoordinates(e: FormEvent) {
+    e.preventDefault()
+    if (!selected) return
+    const latitude = Number(geoLatitude), longitude = Number(geoLongitude)
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) { setError('Enter valid decimal coordinates.'); return }
+    try {
+      const response = await apiFetch('/api/reports/' + selected.id + '/location', {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({latitude, longitude, accuracy_m:geoAccuracy ? Number(geoAccuracy) : null, method:geoMethod, source_note:geoSourceNote})
+      })
+      if (!response.ok) { const body=await response.json().catch(()=>({})); throw new Error(body.detail || 'Coordinates could not be recorded.') }
+      const updated = await response.json()
+      setSelected(updated)
+      setGeoSourceNote('')
+      await refresh()
+      setSelected(updated)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Location update failed') }
   }
 
   async function submitRelationshipReview(e: FormEvent) {
@@ -250,6 +280,12 @@ function OperationsDesk() {
           <div className="site-foot"><span>{siteGroups.length} LOCATIONS SHOWN</span><span>BASED ON REPORTED LABELS</span></div>
         </div>
       </section>
+
+      <section className="geo-register">
+        <div className="geo-register-head"><div><div className="eyebrow">01D / GEOGRAPHIC REGISTER</div><h2>Mapped locations</h2><p>Only coordinates explicitly recorded by authorised staff appear here. Text labels are never geocoded by assumption.</p></div><span className="geo-total">{mappedLocations.length.toString().padStart(2,'0')} / MAPPED</span></div>
+        <div className="geo-register-list">{mappedLocations.length ? mappedLocations.map(point=><button key={point.report_id} className={'geo-register-item '+(selected?.id===point.report_id?'active':'')} onClick={()=>{const report=reports.find(item=>item.id===point.report_id);if(report)setSelected(report)}}><span className="geo-pin">◎</span><span><b>{point.title}</b><small>{point.location_label} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small></span><span className={'status status-'+point.status}>{label(point.status)}</span></button>) : <p className="muted">No coordinates recorded yet. Select a report and add a GPS reading or official geocoding reference.</p>}</div>
+      </section>
+
       <section className="coordination-board">
         <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="coordination-tools"><input aria-label="Search work orders" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} placeholder="Find task or owner"/><select aria-label="Filter work orders" value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="all">All work</option></select></div></div>
         {online ? <div className="coordination-list">{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).map(order=><div className="coordination-row" key={order.id}><div className="coordination-main"><b>{order.title}</b><small>{order.report_title} · {order.location_label}</small><small>OWNER / {order.assignee || "UNASSIGNED"} · DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</small></div><span className={"status work-status-"+order.status}>{label(order.status)}</span><button type="button" className="text-control" onClick={()=>{const parent=reports.find(r=>r.id===order.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action" onClick={()=>moveWorkOrder(order)}>{order.status==="open"?"Start":order.status==="blocked"?"Resume":"Complete"}</button>}</div>)}{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).length===0 && <p className="muted coordination-empty">No work orders in this view.</p>}</div> : <p className="muted">Connect the API to load the live coordination register. Sample cases are not treated as real assignments.</p>}
@@ -269,6 +305,11 @@ function OperationsDesk() {
         <aside className="detail-panel">
           <div className="eyebrow">03 / CASE RECORD</div>
           {selected ? <><div className="detail-top"><span className="case-id">CASE / {selected.id.slice(0,8).toUpperCase()}</span><span className={'status status-'+selected.status}>{label(selected.status)}</span></div><h2 className="detail-title">{selected.title}</h2><p className="detail-description">{selected.description}</p><div className="detail-facts"><div><small>REPORTED LOCATION</small><b>{selected.location_label}</b></div><div><small>CATEGORY</small><b>{selected.category}</b></div><div><small>RECEIVED</small><b>{time(selected.created_at)}</b></div></div>
+
+            <div className="detail-section geographic-detail"><div className="section-head"><div><div className="eyebrow">LOCATION / GEOGRAPHIC CONTEXT</div><h3>Site coordinates</h3></div><span className="count">{selected.latitude != null && selected.longitude != null ? 'PIN' : '—'}</span></div>
+              {selected.latitude != null && selected.longitude != null ? <><iframe className="case-map" title={'Map for '+selected.location_label} loading="lazy" referrerPolicy="no-referrer" src={'https://www.openstreetmap.org/export/embed.html?bbox='+[selected.longitude-0.003,selected.latitude-0.003,selected.longitude+0.003,selected.latitude+0.003].join('%2C')+'&layer=mapnik&marker='+selected.latitude+'%2C'+selected.longitude}/><div className="geo-meta"><b>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</b><small>{selected.location_method?.replace('_',' ') || 'Recorded coordinates'} · {selected.location_accuracy_m ? '±'+selected.location_accuracy_m+' m' : 'Accuracy not supplied'}</small><small>{selected.location_source_note}</small><a href={'https://www.openstreetmap.org/?mlat='+selected.latitude+'&mlon='+selected.longitude+'#map=18/'+selected.latitude+'/'+selected.longitude} target="_blank" rel="noreferrer">OPEN FULL MAP ↗</a></div></> : <p className="muted">No geographic coordinates are recorded for this report. The location label remains text-only until a coordinator supplies a GPS reading or official geocoding result.</p>}
+              {staffRole === 'coordinator' || staffRole === 'admin' ? <form className="geo-capture-form" onSubmit={saveCoordinates}><div className="eyebrow">RECORD COORDINATES / COORDINATOR ONLY</div><div className="form-grid"><label>LATITUDE<input required type="number" min="-90" max="90" step="any" value={geoLatitude} onChange={e=>setGeoLatitude(e.target.value)} placeholder="e.g. 30.9010"/></label><label>LONGITUDE<input required type="number" min="-180" max="180" step="any" value={geoLongitude} onChange={e=>setGeoLongitude(e.target.value)} placeholder="e.g. 75.8573"/></label></div><div className="form-grid"><label>METHOD<select value={geoMethod} onChange={e=>setGeoMethod(e.target.value)}><option value="manual_gps">On-site GPS reading</option><option value="official_geocode">Official geocoding reference</option></select></label><label>ACCURACY (METRES)<input type="number" min="0.1" max="10000" step="any" value={geoAccuracy} onChange={e=>setGeoAccuracy(e.target.value)} placeholder="Optional"/></label></div><label>SOURCE / HOW WAS THIS CONFIRMED?<textarea required minLength={10} maxLength={500} rows={2} value={geoSourceNote} onChange={e=>setGeoSourceNote(e.target.value)} placeholder="Describe the GPS device, site reading or authoritative map reference."/></label><button className="primary wide" type="submit">Save coordinates <Crosshair size={14}/></button><small>Coordinates are recorded with their stated source, not independently verified by RELAY. Incorrect readings can misplace a report.</small></form> : null}
+            </div>
             <div className="detail-section"><div className="eyebrow">RELATED RECORDS / TEXTUAL LEADS</div>{selected.id.startsWith('demo-') ? <p className="muted">Connect the API to calculate transparent similarity suggestions.</p> : related.length ? related.map((item,i)=><div className="related" key={item.report_id}><span>0{i+1}</span><div><b>Possible related report</b><small>{item.reasons?.join(' · ')}</small></div><strong>{Math.round(item.score*100)}%</strong></div>) : <p className="muted">No candidate links found. Similarity is not evidence of a shared cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">SENTINEL / INVESTIGATION</div>{investigation?.leads?.length ? <><p className="muted">{investigation.summary} {investigation.notice}</p>{investigation.leads.slice(0,3).map((lead:any)=><div className="lead-card" key={lead.report_id}><div className="related"><span>↳</span><div><b>{lead.title}</b><small>{lead.evidence.join(' · ')}</small><small>{lead.interpretation}</small></div><strong>{Math.round(lead.score*100)}<small> signal</small></strong></div><div className="lead-actions"><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('related')}}>Confirm relationship</button><button type="button" onClick={()=>{setReviewTarget(lead);setReviewDecision('not_related')}}>Dismiss lead</button></div></div>)}{reviewTarget && <form className="review-form" onSubmit={submitRelationshipReview}><div className="eyebrow">{reviewDecision === 'related' ? 'CONFIRM RELATIONSHIP' : 'DISMISS SUGGESTION'}</div><p className="muted">{reviewTarget.title}</p><label>Coordinator rationale<textarea required minLength={20} maxLength={1000} rows={3} value={reviewRationale} onChange={e=>setReviewRationale(e.target.value)} placeholder="Explain what you reviewed and why this decision was made."/></label><div className="review-buttons"><button type="button" onClick={()=>setReviewTarget(null)}>Cancel</button><button className="primary" type="submit">Save review</button></div></form>}<p className="muted">Scores are heuristic signals, not probabilities. Human decisions are recorded separately; original reports are never merged.</p></> : <p className="muted">No investigation leads available. SENTINEL only surfaces explainable overlaps; it does not infer proof or root cause.</p>}</div>
             <div className="detail-section"><div className="eyebrow">HUMAN REVIEW RECORD</div>{relationshipReviews.length ? relationshipReviews.map((item:any)=><div className="history-event" key={item.id}><span className="history-dot"/><div><b>{item.decision === 'related' ? 'Relationship confirmed' : 'Suggestion dismissed'}</b><small>{item.rationale}</small><small>{item.actor} · {time(item.created_at)}</small></div></div>) : <p className="muted">No coordinator relationship decisions recorded.</p>}</div>
