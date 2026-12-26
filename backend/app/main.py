@@ -1,16 +1,25 @@
-from uuid import UUID
+from uuid import UUID, uuid4
+from pathlib import Path
+import hashlib
+import os
+import re
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from .domain import (
     Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
     ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
-    WorkOrderStatusChange, validate_work_order_transition,
+    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord,
 )
 from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
 from .auth import current_staff, require_roles
+
+MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
+EVIDENCE_DIR = Path(os.getenv("RELAY_EVIDENCE_DIR", "relay-private-evidence")).resolve()
+ALLOWED_EVIDENCE = {"image/jpeg": (".jpg", b"\\xff\\xd8\\xff"), "image/png": (".png", b"\\x89PNG\\r\\n\\x1a\\n"), "application/pdf": (".pdf", b"%PDF-")}
 
 app = FastAPI(title="RELAY API", version="0.3.0", description="Evidence-led operational reporting prototype")
 app.add_middleware(
@@ -195,3 +204,60 @@ def update_status(report_id: UUID, payload: StatusChange, staff: dict = Depends(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     # The authenticated staff actor is preserved in the audit trail.
     return store.change_status(report, payload.status, payload.note, actor=staff["actor"])
+
+@app.get("/api/reports/{report_id}/evidence", response_model=list[EvidenceRecord])
+def list_evidence(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.evidence_for(report_id)
+
+
+@app.post("/api/reports/{report_id}/evidence", response_model=EvidenceRecord, status_code=201)
+async def upload_evidence(report_id: UUID, file: UploadFile = File(...),
+                          staff: dict = Depends(require_roles("operator", "coordinator", "verifier"))):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    if not file.filename:
+        raise HTTPException(status_code=422, detail="A filename is required")
+    content = await file.read(MAX_EVIDENCE_BYTES + 1)
+    await file.close()
+    if not content:
+        raise HTTPException(status_code=422, detail="Empty evidence files are not accepted")
+    if len(content) > MAX_EVIDENCE_BYTES:
+        raise HTTPException(status_code=413, detail="Evidence files must be 8 MB or smaller")
+    media_type = file.content_type or ""
+    if media_type not in ALLOWED_EVIDENCE:
+        raise HTTPException(status_code=415, detail="Only JPEG, PNG and PDF evidence files are accepted")
+    extension, signature = ALLOWED_EVIDENCE[media_type]
+    if not content.startswith(signature):
+        raise HTTPException(status_code=415, detail="File contents do not match the declared evidence type")
+    safe_name = re.sub(r"[^A-Za-z0-9._ -]", "_", file.filename.replace("\\", "/").split("/")[-1]).strip(" .")[:180]
+    if not safe_name:
+        safe_name = "evidence" + extension
+    evidence_id = uuid4()
+    storage_name = f"{evidence_id}{extension}"
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    destination = EVIDENCE_DIR / storage_name
+    try:
+        destination.write_bytes(content)
+        record = EvidenceRecord(report_id=report_id, original_name=safe_name, media_type=media_type,
+                                size_bytes=len(content), sha256=hashlib.sha256(content).hexdigest(),
+                                uploaded_by=staff["actor"], id=evidence_id)
+        store.add_evidence(record, storage_name)
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+    return record
+
+
+@app.get("/api/evidence/{evidence_id}/download")
+def download_evidence(evidence_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    stored = store.evidence_file(evidence_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+    record, storage_name = stored
+    path = (EVIDENCE_DIR / storage_name).resolve()
+    if path.parent != EVIDENCE_DIR or not path.is_file():
+        raise HTTPException(status_code=404, detail="Evidence file is unavailable")
+    return FileResponse(path, media_type=record.media_type, filename=record.original_name,
+                        content_disposition_type="attachment")
