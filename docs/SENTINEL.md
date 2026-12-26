@@ -8,12 +8,14 @@ The current engine is deterministic and runs locally in the FastAPI backend. For
 
 | Signal | Heuristic contribution |
 |---|---:|
-| Same reported location label | 0.05 |
-| Same category | 0.05 |
-| Shared descriptive terms | Jaccard overlap × 0.85 |
+| Same reported location label | 0.35 |
+| Same category | 0.15 |
+| Shared descriptive terms | 0.07 per shared term, capped at 0.35 |
 | Submitted within seven days | 0.15 |
 
-Time proximity is supporting context only. It cannot create a candidate by itself: at least one substantive overlap (location, category, or descriptive terms) is required. Scores are capped at 1.00. Candidates below 0.20 are not surfaced. Location and category are deliberately weak supporting signals: matching metadata alone is not enough to create a lead.
+Time proximity is supporting context only. It cannot create a candidate by itself: at least one substantive overlap (location, category, or descriptive terms) is required. Scores are capped at 0.95.
+
+The separate related-report candidate list uses a lexical Jaccard score weighted at 0.85, with 0.05 supporting weights for matching location and category labels. It does not surface candidates below 0.20. The 41-pair benchmark evaluates this candidate matcher, not the investigation-brief scoring described above.
 
 The score is a ranking heuristic, **not a probability, confidence calibration, or proof**. Reporter-entered place labels and categories may be inaccurate. Shared vocabulary can be coincidental.
 
