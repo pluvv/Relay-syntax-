@@ -246,3 +246,25 @@
 @media(max-width:850px){.command-body{grid-template-columns:1fr;gap:0;padding-bottom:50px}.command-copy{padding:48px 0 0;max-width:680px}.command-principle{margin-top:35px}.presence-stage{height:590px;min-height:0;margin-top:-10px}.presence-core{width:min(300px,55vw)}.command-header-meta{gap:12px}.command-header-meta span:first-child{display:none}}
 @media(max-width:560px){.command-centre{padding:0 18px}.command-header{height:66px}.command-brand{font-size:20px}.command-header-meta{display:none}.command-copy{padding-top:42px}.command-copy h1{font-size:47px;letter-spacing:-2.8px}.command-description{font-size:12px}.command-principle{gap:15px}.presence-stage{height:440px;margin-top:0}.presence-core{width:58vw}.presence-coordinate{font-size:7px}.coordinate-top{right:0;top:9%}.coordinate-bottom{left:0;bottom:13%}.presence-controls button{padding:8px}.presence-readout{bottom:4%;font-size:8px}.command-footer{height:auto;min-height:60px;align-items:flex-start;justify-content:center;flex-direction:column;gap:5px;padding:13px 0;font-size:7px}.command-menu{top:58px;right:12px}}
 @media(prefers-reduced-motion:reduce){.presence-stage *, .presence-stage:before{animation:none!important;transition:none!important}}
+
+
+/* Command console: a real, deliberately limited navigation interaction. */
+.command-console{margin:25px 0 0;max-width:470px;border-top:1px solid #e9e7dc35;border-bottom:1px solid #e9e7dc35;padding:13px 0 12px}
+.command-console>label{display:flex;justify-content:space-between;gap:12px;font:8px 'DM Mono';letter-spacing:1.2px;color:#d6df8d;margin-bottom:9px}
+.command-console>label span{font-size:7px;letter-spacing:.6px;color:#879184}
+.command-console-row{display:flex;border:1px solid #d9e0d03b;background:#0a100d70}
+.command-console-row:focus-within{border-color:#d6df8d99;box-shadow:0 0 0 2px #d6df8d17}
+.command-console-row input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f0eee4;padding:12px 12px;font:11px 'DM Sans'}
+.command-console-row input::placeholder{color:#798579}
+.command-console-row button{width:43px;border:0;border-left:1px solid #d9e0d03b;background:#d6df8d;color:#172019;font-size:20px;cursor:pointer}
+.command-console-row button:disabled{opacity:.38;cursor:not-allowed}
+.command-response{margin-top:10px;padding:9px 11px;background:#ffffff08;border-left:2px solid #d6df8d}
+.command-response>span{display:block;font:7px 'DM Mono';letter-spacing:.8px;color:#aeb79b;overflow-wrap:anywhere}
+.command-response p{margin:5px 0 0;font:10px/1.55 'DM Sans';color:#d7ddcf}
+.presence-controls{min-width:132px;justify-content:center}
+.presence-controls span{font:8px 'DM Mono';letter-spacing:1px;color:#d6df8d;padding:8px 12px}
+.presence-responding .core-eye{box-shadow:inset 0 0 30px #c3f4e8b0,0 0 52px #8dd9dc99,0 0 150px #85d5d077;animation:eye-listen .7s ease-in-out infinite}
+.presence-responding .ring-a{border-color:#d6df8d #8dd9dc #d6df8d #8dd9dc;animation-duration:3.5s}
+.presence-responding .orbit-three{border-color:#d6df8d99;animation-duration:12s}
+@media(max-width:850px){.command-console{max-width:650px}}
+@media(max-width:560px){.command-console>label{font-size:7px}.command-console>label span{font-size:6px}.command-console-row input{font-size:10px;padding:11px 9px}}
