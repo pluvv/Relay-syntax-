@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from .domain import Report, ReportCreate, StatusChange, validate_transition
+from .domain import Report, ReportCreate, StatusChange, VerificationSubmission, ReportStatus, validate_transition
 from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
@@ -69,11 +69,24 @@ def get_audit(report_id: UUID):
     return store.audit_for(report_id)
 
 
+@app.post("/api/reports/{report_id}/verify", response_model=Report)
+def verify_report(report_id: UUID, payload: VerificationSubmission):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    if report.status != ReportStatus.AWAITING_VERIFICATION:
+        raise HTTPException(status_code=409, detail="Only work awaiting verification can be verified")
+    note = f"Verification evidence ({payload.evidence_kind}): {payload.evidence_details}"
+    return store.change_status(report, ReportStatus.VERIFIED, note, actor="demo-verifier")
+
+
 @app.post("/api/reports/{report_id}/status", response_model=Report)
 def update_status(report_id: UUID, payload: StatusChange):
     report = store.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
+    if payload.status == ReportStatus.VERIFIED:
+        raise HTTPException(status_code=409, detail="Use the verification endpoint and provide evidence details")
     try:
         validate_transition(report.status, payload.status)
     except ValueError as exc:
