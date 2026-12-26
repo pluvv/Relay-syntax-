@@ -25,7 +25,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Work orders linked to reports, with instructions, configured staff assignees and due dates (legacy free-text labels retained)
 - [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
 - [x] Work-order changes and hand-offs written to the parent report audit history
-- [x] Recipient-scoped assignment, reassignment, blocked-work and completion notifications
+- [x] Recipient-scoped assignment, two-sided reassignment, blocked-work and completion notifications
 - [x] Assign work orders to configured staff IDs with server-side eligibility checks
 - [x] Staff workload summaries for active, blocked, overdue, unassigned and legacy-labelled work
 - [ ] Workload-aware assignment suggestions
