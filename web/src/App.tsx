@@ -25,6 +25,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [form, setForm] = useState({ title: '', description: '', category: 'Facilities', location_label: '' })
   const [related, setRelated] = useState<any[]>([])
+  const [investigation, setInvestigation] = useState<any>(null)
   const [audit, setAudit] = useState<any[]>([])
 
   const refresh = useCallback(async () => {
