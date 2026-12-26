@@ -27,7 +27,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Link selected image/PDF evidence to corresponding verification decisions
 - [ ] Malware scanning, encrypted object storage and retention policy
 - [x] SQLite online backup and restore-to-new-path utilities with integrity checks (database only)
-- [ ] Automated evidence-file backup and tested full restore
+- [x] Manifest-based evidence archive backup and restore-to-new-directory with SHA-256 verification
+- [ ] Coordinated database/evidence backup scheduling and full restore drill
 - [x] Work orders linked to reports, with instructions, configured staff assignees and due dates (legacy free-text labels retained)
 - [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
 - [x] Work-order changes and hand-offs written to the parent report audit history
