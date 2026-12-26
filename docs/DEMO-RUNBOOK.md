@@ -53,7 +53,8 @@ For this smoke test, generate two separate tokens and assign stable IDs:
 
     $coordinator = py -c "import secrets; print(secrets.token_urlsafe(32))"
     $operator = py -c "import secrets; print(secrets.token_urlsafe(32))"
-    $env:RELAY_STAFF_TOKENS = "{`"$coordinator`":{`"staff_id`":`"coord-01`",`"actor`":`"Demo Coordinator`",`"role`":`"coordinator`"},`"$operator`":{`"staff_id`":`"ops-01`",`"actor`":`"Demo Operator`",`"role`":`"operator`"}}"
+    $expiry = (Get-Date).ToUniversalTime().AddHours(8).ToString("yyyy-MM-ddTHH:mm:ssZ")
+    $env:RELAY_STAFF_TOKENS = "{`"$coordinator`":{`"staff_id`":`"coord-01`",`"actor`":`"Demo Coordinator`",`"role`":`"coordinator`",`"expires_at`":`"$expiry`"},`"$operator`":{`"staff_id`":`"ops-01`",`"actor`":`"Demo Operator`",`"role`":`"operator`",`"expires_at`":`"$expiry`"}}"
     $env:RELAY_ENV = "production"
     $env:RELAY_PUBLIC_RATE_LIMIT_SECRET = py -c "import secrets; print(secrets.token_urlsafe(48))"
 
@@ -70,7 +71,7 @@ The first command runs backend tests, the synthetic relationship benchmark and f
 
 ## Known limitations
 
-- Static bearer tokens have no expiry, MFA, password login or managed revocation. Membership changes require restarting the API with updated configuration.
+- Staff credentials are static bearer tokens. Optional `expires_at` ISO-8601 timestamps with an explicit timezone are enforced, but tokens without an expiry remain valid until removed from configuration. There is no MFA, password login or central revocation service; configuration changes require restarting the API.
 - Public intake is unauthenticated and uses a basic SQLite fixed-window rate limit. It is not CAPTCHA, bot detection or a WAF; trusted reverse-proxy handling must be configured separately if deployed behind a proxy.
 - Notifications are in-app only. There is no email, SMS, browser push or guaranteed real-time delivery.
 - Evidence is stored on the local filesystem. Manual database/evidence backup and restore utilities exist, but scheduled backups, encryption, malware scanning, retention/deletion enforcement, storage quotas and a coordinated full restore drill remain outstanding.
