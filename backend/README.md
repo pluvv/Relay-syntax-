@@ -139,3 +139,20 @@ py -m scripts.restore_db --source .\\backups\\relay-manual.sqlite3 --output .\\r
 ```
 
 This checks the restored database integrity. It deliberately does not replace the active database automatically. Validate the restored reports and separately restore the matching evidence directory before changing `RELAY_DB_PATH`.
+
+
+## Private evidence backup and restore
+
+Create a SHA-256-verified archive of the evidence files referenced by the configured database:
+
+```powershell
+py -m scripts.evidence_backup backup --output .\\backups\\relay-evidence.zip
+```
+
+Restore the archive into a **new, empty** directory:
+
+```powershell
+py -m scripts.evidence_backup restore --archive .\\backups\\relay-evidence.zip --output-dir .\\relay-evidence-restored
+```
+
+The archive manifest is built from the database's evidence records. Backup checks every source file against its recorded size and SHA-256. Restore validates the archive manifest, exact file set, size and SHA-256 before making the new directory visible. Existing destinations are never intentionally overwritten. Keep the database and evidence backups from the same coordinated backup point; the evidence archive does not contain report metadata. Store both backups encrypted and separately from the live service. Test the complete restore procedure before relying on it.
