@@ -78,3 +78,43 @@ def test_reassignment_notifies_new_recipient(monkeypatch):
     notice = next(item for item in inbox["items"] if item["work_order_id"] == order["id"])
     assert notice["kind"] == "work_reassigned"
     assert notice["recipient_staff_id"] == "ops-12"
+
+
+def test_blocked_and_completed_work_notify_coordinators(monkeypatch):
+    import json
+    coordinator_token = "relay-status-coordinator-token-more-than-24"
+    operator_token = "relay-status-operator-token-more-than-24"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        coordinator_token: {"staff_id": "coord-03", "actor": "Duty Coordinator", "role": "coordinator"},
+        operator_token: {"staff_id": "ops-21", "actor": "Duty Operator", "role": "operator"}
+    }))
+    report = client.post("/api/reports", json={
+        "title": "Work status notification report",
+        "description": "A detailed report used to test coordinator hand-off notifications.",
+        "category": "Facilities",
+        "location_label": "West building",
+    }).json()
+    coordinator = {"Authorization": f"Bearer {coordinator_token}"}
+    operator = {"Authorization": f"Bearer {operator_token}"}
+    order = client.post(f"/api/reports/{report['id']}/work-orders", headers=coordinator, json={
+        "title": "Repair the west corridor door",
+        "description": "Repair the west corridor door and record the completed work."
+    }).json()
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=operator, json={
+        "status": "in_progress", "note": "Operator accepted the repair task."
+    }).status_code == 200
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=operator, json={
+        "status": "blocked", "note": "Replacement parts have not arrived."
+    }).status_code == 200
+    inbox = client.get("/api/notifications", headers=coordinator).json()
+    blocked = next(item for item in inbox["items"] if item["work_order_id"] == order["id"])
+    assert blocked["kind"] == "work_blocked"
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=operator, json={
+        "status": "in_progress", "note": "Replacement parts have arrived."
+    }).status_code == 200
+    assert client.post(f"/api/work-orders/{order['id']}/status", headers=operator, json={
+        "status": "completed", "note": "Repair is complete and the area is clear."
+    }).status_code == 200
+    updated_inbox = client.get("/api/notifications", headers=coordinator).json()
+    assert any(item["kind"] == "work_completed" and item["work_order_id"] == order["id"] for item in updated_inbox["items"])
