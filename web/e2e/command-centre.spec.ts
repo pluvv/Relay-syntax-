@@ -3,10 +3,11 @@ import { expect, test } from '@playwright/test'
 test('command centre is the home screen and exposes the original still presence', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /complex systems/i })).toBeVisible()
-  await expect(page.getByRole('region', { name: /relay intelligence presence/i })).toBeVisible()
+  await expect(page.getByRole('region', { name: /sentinel intelligence presence/i })).toBeVisible()
   await expect(page.getByText('STANDING BY')).toBeVisible()
-  await expect(page.getByLabel('COMMAND CONSOLE')).toBeVisible()
-  await expect(page.getByText(/TEXT ROUTING \/ VOICE OFFLINE/)).toBeVisible()
+  await expect(page.getByLabel('SENTINEL', { exact: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: /VOICE ON/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /SPEAK A COMMAND/i })).toBeVisible()
 })
 
 test('pop-up navigation opens the selected operations module', async ({ page }) => {
@@ -68,7 +69,7 @@ test('navigation keeps keyboard focus inside the pop-up and returns it on close'
   await expect(trigger).toBeFocused()
 })
 
-test('command input is bounded and explains its navigation-only role', async ({ page }) => {
+test('command input is bounded and explains its navigation role', async ({ page }) => {
   await page.goto('/')
   const input = page.getByRole('textbox')
   await expect(input).toHaveAttribute('maxlength', '180')
@@ -81,5 +82,5 @@ test('voice output can be switched off and quick actions are interactive', async
   await page.getByRole('button', { name: /VOICE ON/i }).click()
   await expect(page.getByRole('button', { name: /VOICE OFF/i })).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: /Show the map/i }).click()
-  await expect(page.getByHeading('Mapped locations')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /mapped locations/i })).toBeVisible()
 })
