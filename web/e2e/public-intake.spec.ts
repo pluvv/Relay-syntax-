@@ -137,3 +137,14 @@ test('coordinator creates a work order assigned to a configured operator', async
   await page.getByRole('button', { name: 'ASSIGN', exact: true }).click()
   await expect(page.getByText('OWNER / Morgan Lee', { exact: true })).toBeVisible()
 })
+
+
+test('public intake supports skip navigation by keyboard', async ({ page }) => {
+  await page.goto('/report')
+  const skip = page.getByRole('link', { name: 'Skip to report form' })
+  await page.keyboard.press('Tab')
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#public-main')).toBeFocused()
+  await expect(page.getByLabel('WHAT HAPPENED?')).toBeVisible()
+})
