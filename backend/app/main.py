@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from .domain import Report, ReportCreate, StatusChange, VerificationSubmission, ReportStatus, validate_transition
+from .domain import Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate, ReportStatus, validate_transition
 from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
@@ -60,6 +60,22 @@ def investigation_brief(report_id: UUID):
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return investigate(report, store.list_reports())
+
+
+@app.get("/api/reports/{report_id}/relationships")
+def relationship_reviews(report_id: UUID):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.relationship_reviews_for(report_id)
+
+
+@app.post("/api/reports/{report_id}/relationships/{candidate_id}/review")
+def review_relationship(report_id: UUID, candidate_id: UUID, payload: RelationshipReviewCreate):
+    if report_id == candidate_id:
+        raise HTTPException(status_code=400, detail="A report cannot be related to itself")
+    if store.get_report(report_id) is None or store.get_report(candidate_id) is None:
+        raise HTTPException(status_code=404, detail="Both reports must exist")
+    return store.review_relationship(report_id, candidate_id, payload.decision, payload.rationale)
 
 
 @app.get("/api/reports/{report_id}/audit")
