@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from .domain import (
     Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
     ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
-    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord,
+    WorkOrderStatusChange, validate_work_order_transition, EvidenceRecord, LocationUpdate,
 )
 from .matching import suggest_related
 from .sentinel import investigate
@@ -59,6 +59,29 @@ def get_report(report_id: UUID, staff: dict = Depends(require_roles("viewer", "o
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
+
+
+
+@app.patch("/api/reports/{report_id}/location", response_model=Report)
+def record_report_location(report_id: UUID, payload: LocationUpdate,
+                           staff: dict = Depends(require_roles("coordinator"))):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.update_report_location(report, payload.latitude, payload.longitude,
+                                        payload.accuracy_m, payload.method,
+                                        payload.source_note, actor=staff["actor"])
+
+
+@app.get("/api/locations")
+def list_mapped_locations(staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    return [{
+        "report_id": str(report.id), "title": report.title,
+        "location_label": report.location_label, "status": report.status.value,
+        "latitude": report.latitude, "longitude": report.longitude,
+        "accuracy_m": report.location_accuracy_m, "method": report.location_method,
+        "source_note": report.location_source_note, "updated_at": report.updated_at.isoformat()
+    } for report in store.list_reports() if report.latitude is not None and report.longitude is not None]
 
 
 @app.get("/api/reports/{report_id}/related")
