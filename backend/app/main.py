@@ -3,9 +3,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from .domain import Report, ReportCreate, StatusChange, validate_transition
 from .matching import suggest_related
+from .sentinel import investigate
 from .store import Store
 
-app = FastAPI(title="RELAY API", version="0.1.0", description="Evidence-led operational reporting prototype")
+app = FastAPI(title="RELAY API", version="0.2.0", description="Evidence-led operational reporting prototype")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -51,6 +52,14 @@ def related_reports(report_id: UUID):
         "notice": "Suggestions indicate textual similarity, not a verified shared cause.",
         "suggestions": [item.__dict__ for item in candidates],
     }
+
+
+@app.get("/api/reports/{report_id}/investigation")
+def investigation_brief(report_id: UUID):
+    report = store.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return investigate(report, store.list_reports())
 
 
 @app.get("/api/reports/{report_id}/audit")
