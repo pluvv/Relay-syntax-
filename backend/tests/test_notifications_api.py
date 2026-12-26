@@ -78,6 +78,10 @@ def test_reassignment_notifies_new_recipient(monkeypatch):
     notice = next(item for item in inbox["items"] if item["work_order_id"] == order["id"])
     assert notice["kind"] == "work_reassigned"
     assert notice["recipient_staff_id"] == "ops-12"
+    audit = client.get(f"/api/reports/{report['id']}/audit", headers=coordinator).json()
+    reassignment_event = next(item for item in audit if item["event_type"] == "work_order.updated")
+    assert "First Operator [ops-11] -> Second Operator [ops-12]" in reassignment_event["detail"]
+
 
 
 def test_blocked_and_completed_work_notify_coordinators(monkeypatch):
