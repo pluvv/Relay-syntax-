@@ -20,7 +20,8 @@ This is an active hackathon prototype. The repository currently contains:
 - SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
 - Human-reviewed relationship decisions with required rationale; original reports remain separate.
 - An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
-- React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue and case record.
+- React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue, case record and cross-case coordination register.
+- Work-order queue with status, owner-text and overdue filters, parent-case context, and direct case navigation.
 - Product, architecture, security, and staged roadmap documents.
 
 Not yet implemented: authentication/roles, actual evidence-file storage and review, real maps, production deployment, and a measured real-world AI benchmark suite. Work-order assignees are currently free-text labels, not authenticated staff accounts. Work-order completion does not close or verify the parent report. Verification currently records a structured evidence description only; it does not authenticate the verifier or validate an uploaded artefact. Do not use this prototype for emergency response or unattended operations.
