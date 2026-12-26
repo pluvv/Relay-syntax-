@@ -1,10 +1,242 @@
 [
-  {"a": {"title": "Water leaking by north stairwell", "description": "Water pools on the landing beside the stairs.", "category": "facilities", "location_label": "North block level 2"}, "b": {"title": "Damp wall near north stairs", "description": "Wet patch visible beside the stairwell landing.", "category": "facilities", "location_label": "North block level 2"}, "related": true},
-  {"a": {"title": "Ceiling stain in north corridor", "description": "A spreading damp mark appeared after rain.", "category": "facilities", "location_label": "North block level 2"}, "b": {"title": "Water ingress near stairwell", "description": "Moisture is visible on the adjoining corridor wall.", "category": "facilities", "location_label": "North block level 2"}, "related": true},
-  {"a": {"title": "Broken light in library", "description": "Ceiling lamp does not switch on.", "category": "electrical", "location_label": "Library"}, "b": {"title": "Library lighting failure", "description": "Light fitting is not working in the reading area.", "category": "electrical", "location_label": "Library"}, "related": true},
-  {"a": {"title": "Blocked accessible entrance", "description": "The automatic door will not open.", "category": "accessibility", "location_label": "Main entrance"}, "b": {"title": "Entry door accessibility fault", "description": "Automatic entrance mechanism is not responding.", "category": "accessibility", "location_label": "Main entrance"}, "related": true},
-  {"a": {"title": "Water leak in north stairwell", "description": "Water on the floor by the landing.", "category": "facilities", "location_label": "North block"}, "b": {"title": "Missing projector remote", "description": "Remote control is absent from lecture room.", "category": "equipment", "location_label": "South block"}, "related": false},
-  {"a": {"title": "Broken library lamp", "description": "Light is not working.", "category": "electrical", "location_label": "Library"}, "b": {"title": "Cafeteria queue too long", "description": "Students wait too long at lunch.", "category": "service", "location_label": "Cafeteria"}, "related": false},
-  {"a": {"title": "Accessible entrance blocked", "description": "Doorway is obstructed.", "category": "accessibility", "location_label": "Main entrance"}, "b": {"title": "Sports field drainage", "description": "Standing water after rainfall.", "category": "grounds", "location_label": "Sports field"}, "related": false},
-  {"a": {"title": "Ceiling leak near stairs", "description": "Water drips onto the corridor floor.", "category": "facilities", "location_label": "North block"}, "b": {"title": "Lost student identity card", "description": "A card was misplaced in the cafeteria.", "category": "lost property", "location_label": "Cafeteria"}, "related": false}
+  {
+    "a": {
+      "title": "Water leaking by north stairwell",
+      "description": "Water pools on the landing beside the stairs.",
+      "category": "facilities",
+      "location_label": "North block level 2"
+    },
+    "b": {
+      "title": "Damp wall near north stairs",
+      "description": "Wet patch visible beside the stairwell landing.",
+      "category": "facilities",
+      "location_label": "North block level 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Ceiling stain in north corridor",
+      "description": "A spreading damp mark appeared after rain.",
+      "category": "facilities",
+      "location_label": "North block level 2"
+    },
+    "b": {
+      "title": "Water ingress near stairwell",
+      "description": "Moisture is visible on the adjoining corridor wall.",
+      "category": "facilities",
+      "location_label": "North block level 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Broken light in library",
+      "description": "Ceiling lamp does not switch on.",
+      "category": "electrical",
+      "location_label": "Library"
+    },
+    "b": {
+      "title": "Library lighting failure",
+      "description": "Light fitting is not working in the reading area.",
+      "category": "electrical",
+      "location_label": "Library"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Blocked accessible entrance",
+      "description": "The automatic door will not open.",
+      "category": "accessibility",
+      "location_label": "Main entrance"
+    },
+    "b": {
+      "title": "Entry door accessibility fault",
+      "description": "Automatic entrance mechanism is not responding.",
+      "category": "accessibility",
+      "location_label": "Main entrance"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Water leak in north stairwell",
+      "description": "Water on the floor by the landing.",
+      "category": "facilities",
+      "location_label": "North block"
+    },
+    "b": {
+      "title": "Missing projector remote",
+      "description": "Remote control is absent from lecture room.",
+      "category": "equipment",
+      "location_label": "South block"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Broken library lamp",
+      "description": "Light is not working.",
+      "category": "electrical",
+      "location_label": "Library"
+    },
+    "b": {
+      "title": "Cafeteria queue too long",
+      "description": "Students wait too long at lunch.",
+      "category": "service",
+      "location_label": "Cafeteria"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Accessible entrance blocked",
+      "description": "Doorway is obstructed.",
+      "category": "accessibility",
+      "location_label": "Main entrance"
+    },
+    "b": {
+      "title": "Sports field drainage",
+      "description": "Standing water after rainfall.",
+      "category": "grounds",
+      "location_label": "Sports field"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Ceiling leak near stairs",
+      "description": "Water drips onto the corridor floor.",
+      "category": "facilities",
+      "location_label": "North block"
+    },
+    "b": {
+      "title": "Lost student identity card",
+      "description": "A card was misplaced in the cafeteria.",
+      "category": "lost property",
+      "location_label": "Cafeteria"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Heating failure in lecture theatre",
+      "description": "Radiators remain cold during the morning session.",
+      "category": "facilities",
+      "location_label": "East academic block · Theatre 2"
+    },
+    "b": {
+      "title": "Cold lecture room radiators inactive",
+      "description": "Heating is not reaching the lecture theatre.",
+      "category": "facilities",
+      "location_label": "East academic block · Theatre 2"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Computer lab power outage",
+      "description": "Desktop stations have lost electrical supply.",
+      "category": "electrical",
+      "location_label": "Technology block · Lab 3"
+    },
+    "b": {
+      "title": "No electricity at computer lab sockets",
+      "description": "Power is unavailable at the workstations.",
+      "category": "electrical",
+      "location_label": "Technology block · Lab 3"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Accessible ramp blocked by trolley",
+      "description": "A delivery trolley obstructs the wheelchair route.",
+      "category": "accessibility",
+      "location_label": "West entrance"
+    },
+    "b": {
+      "title": "Wheelchair route obstructed by stored crates",
+      "description": "Stored items prevent access along the entrance ramp.",
+      "category": "accessibility",
+      "location_label": "West entrance"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Water pooling outside laboratory",
+      "description": "A leak is leaving water on the floor near the laboratory.",
+      "category": "facilities",
+      "location_label": "Science block · Ground"
+    },
+    "b": {
+      "title": "Laboratory sink pipe leaking",
+      "description": "Water is escaping from the sink pipe in the same area.",
+      "category": "facilities",
+      "location_label": "Science block · Ground"
+    },
+    "related": true
+  },
+  {
+    "a": {
+      "title": "Broken chair in seminar room",
+      "description": "One chair has a damaged support and cannot be used.",
+      "category": "equipment",
+      "location_label": "South block · Room 104"
+    },
+    "b": {
+      "title": "Missing marker pens in seminar room",
+      "description": "The teaching kit has no marker pens available.",
+      "category": "equipment",
+      "location_label": "South block · Room 104"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Cafeteria queue delay",
+      "description": "Students are waiting too long at the lunch counter.",
+      "category": "service",
+      "location_label": "Main cafeteria"
+    },
+    "b": {
+      "title": "Allergen labels missing from dining menu",
+      "description": "Food labels do not identify common allergens.",
+      "category": "service",
+      "location_label": "Main cafeteria"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "Library book return machine jam",
+      "description": "The book return slot is not accepting returned books.",
+      "category": "services",
+      "location_label": "Central library"
+    },
+    "b": {
+      "title": "Library wireless network outage",
+      "description": "Visitors cannot connect to the library Wi-Fi.",
+      "category": "services",
+      "location_label": "Central library"
+    },
+    "related": false
+  },
+  {
+    "a": {
+      "title": "North block plumbing leak",
+      "description": "Water is dripping from a pipe above the corridor.",
+      "category": "facilities",
+      "location_label": "North block · Level 1"
+    },
+    "b": {
+      "title": "Broken corridor ceiling light",
+      "description": "The ceiling light has stopped working in the corridor.",
+      "category": "facilities",
+      "location_label": "North block · Level 1"
+    },
+    "related": false
+  }
 ]
