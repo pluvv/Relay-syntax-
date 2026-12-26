@@ -20,7 +20,7 @@ This is an active hackathon prototype. The repository currently contains:
 - SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
 - Human-reviewed relationship decisions with required rationale; original reports remain separate.
 - An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
-- React + TypeScript operations interface with report intake and review.
+- React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue and case record.
 - Product, architecture, security, and staged roadmap documents.
 
 Not yet implemented: authentication/roles, actual evidence-file storage and review, work orders, real maps, production deployment, and a measured real-world AI benchmark suite. Verification currently records a structured evidence description only; it does not authenticate the verifier or validate an uploaded artefact. Do not use this prototype for emergency response or unattended operations.
@@ -85,6 +85,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). The UI uses
 
 ## Repository guide
 
+- [Interface direction](docs/INTERFACE-DIRECTION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Product brief](docs/PRODUCT.md)
 - [Security baseline](docs/SECURITY.md)
