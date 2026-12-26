@@ -133,7 +133,7 @@ test('coordinator creates a work order assigned to a configured operator', async
   await expect(page.getByText('Inspect the north stairwell').first()).toBeVisible()
   await page.getByRole('button', { name: /suggest an owner/i }).click()
   await expect(page.getByText('WORKLOAD SIGNALS / COORDINATOR DECISION REQUIRED')).toBeVisible()
-  await expect(page.getByText('0 active · 0 blocked · 0 overdue')).toBeVisible()
+  await expect(page.locator('.assignment-suggestions').getByText('0 active · 0 blocked · 0 overdue')).toBeVisible()
   await page.getByRole('button', { name: 'ASSIGN', exact: true }).click()
   await expect(page.getByText('OWNER / Morgan Lee', { exact: true })).toBeVisible()
 })
