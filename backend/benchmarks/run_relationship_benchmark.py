@@ -2,10 +2,10 @@
 import json
 from pathlib import Path
 from app.domain import Report
-from app.matching import suggest_related
+from app.matching import MIN_SUGGESTION_SCORE, suggest_related
 
 DATA = Path(__file__).with_name("relationship_pairs.json")
-THRESHOLD = 0.20
+THRESHOLD = MIN_SUGGESTION_SCORE
 
 
 def main():
