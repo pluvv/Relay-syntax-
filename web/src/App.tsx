@@ -9,7 +9,7 @@ type Report = {
 const API = import.meta.env.VITE_RELAY_API ?? 'http://127.0.0.1:8000'
 function apiFetch(path: string, init: RequestInit = {}) {
   const token = localStorage.getItem('relay_staff_token')
-  return apiFetch(path, {...init, headers: {...(init.headers ?? {}), ...(token ? {Authorization: 'Bearer ' + token} : {})}})
+  return fetch(API + path, {...init, headers: {...(init.headers ?? {}), ...(token ? {Authorization: 'Bearer ' + token} : {})}})
 }
 const demo: Report[] = [
   { id: 'demo-01', title: 'Water ingress near north stairwell', description: 'Damp patch spreading along the landing wall.', category: 'Facilities', location_label: 'North block · Level 2', status: 'under_review', created_at: new Date().toISOString() },
