@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 from uuid import UUID
 from .domain import (
-    AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now,
+    AuditEvent, RelationshipReview, Report, ReportCreate, ReportStatus, utc_now, StaffNotification,
     WorkOrder, WorkOrderCreate, WorkOrderStatus, WorkOrderUpdate, EvidenceRecord,
 )
 
@@ -19,6 +19,7 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS work_orders (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS evidence_records (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL, storage_name TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS public_intake_limits (client_key TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL, PRIMARY KEY (client_key, window_start))")
+            db.execute("CREATE TABLE IF NOT EXISTS staff_notifications (id TEXT PRIMARY KEY, recipient_staff_id TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
@@ -203,3 +204,40 @@ class Store:
                        (window_start - (window_seconds * 2),))
             db.commit()
         return True, 0
+
+
+    def create_notification(self, notification: StaffNotification) -> StaffNotification:
+        with self._connect() as db:
+            db.execute("INSERT INTO staff_notifications VALUES (?, ?, ?)",
+                       (str(notification.id), notification.recipient_staff_id, notification.model_dump_json()))
+        return notification
+
+    def notifications_for(self, staff_id: str, unread_only: bool = False) -> list[StaffNotification]:
+        with self._connect() as db:
+            if unread_only:
+                rows = db.execute(
+                    "SELECT payload FROM staff_notifications WHERE recipient_staff_id = ? ORDER BY rowid DESC",
+                    (staff_id,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT payload FROM staff_notifications WHERE recipient_staff_id = ? ORDER BY rowid DESC",
+                    (staff_id,),
+                ).fetchall()
+        items = [StaffNotification.model_validate_json(row["payload"]) for row in rows]
+        return [item for item in items if item.read_at is None] if unread_only else items
+
+    def mark_notification_read(self, notification_id: UUID, staff_id: str) -> StaffNotification | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT payload FROM staff_notifications WHERE id = ? AND recipient_staff_id = ?",
+                (str(notification_id), staff_id),
+            ).fetchone()
+            if row is None:
+                return None
+            item = StaffNotification.model_validate_json(row["payload"])
+            if item.read_at is None:
+                item = item.model_copy(update={"read_at": utc_now()})
+                db.execute("UPDATE staff_notifications SET payload = ? WHERE id = ? AND recipient_staff_id = ?",
+                           (item.model_dump_json(), str(notification_id), staff_id))
+        return item
