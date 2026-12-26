@@ -45,7 +45,7 @@ Start the API in that same PowerShell window. In the web operations header, past
 
 RELAY_STAFF_TOKENS is a JSON object mapping each opaque token (at least 24 characters) to an actor and one role: admin, coordinator, operator, verifier, or viewer. Multiple staff tokens can be configured. Remove a token from the environment configuration and restart the API to revoke it. Use a secret manager and HTTPS in a real deployment; these static tokens do not expire automatically.
 
-When RELAY_ENV=production, staff endpoints fail closed if no token configuration exists. In development, a demo administrator is used if no tokens are configured. Public report creation remains unauthenticated; rate limiting and abuse controls are still required.
+When RELAY_ENV=production, staff endpoints fail closed if no token configuration exists. In development, a demo administrator is used if no tokens are configured. Public report creation remains unauthenticated and is protected by the SQLite-backed rate limit documented below.
 
 Role boundaries:
 - viewer: read cases, work orders and audit history.
@@ -54,7 +54,7 @@ Role boundaries:
 - verifier: read records and record evidence-gated verification.
 - admin: all staff capabilities.
 
-This prototype does not yet have a user directory, password login, token expiry, MFA or a session revocation service. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
+This prototype has an environment-derived staff directory, but not database-managed user accounts, password login, token expiry, MFA or a session revocation service. Do not expose it publicly without HTTPS, secret management, rate limiting, monitoring, backup/recovery and security review.
 
 ## Investigation and review endpoints
 
@@ -81,7 +81,7 @@ In development without configured staff tokens, endpoints use a demo administrat
 
 Work-order events are written to the parent report's audit history. Allowed progression is open → in progress → completed, with an in-progress task also able to become blocked and later resume. Terminal completed/cancelled tasks cannot be silently reopened. Completing an action does not verify its parent report.
 
-Assignees are currently free-text labels, not authenticated staff accounts. In production mode, API actions are protected by configured staff roles; in development mode without tokens, the demo administrator is enabled. Public intake still needs rate limiting and abuse controls.
+New work orders can be assigned to configured staff identities using assignee_id. Legacy free-text labels remain supported but are not authenticated assignments. In production mode, API actions are protected by configured staff roles; in development mode without tokens, the demo administrator is enabled. Public intake has a basic SQLite-backed fixed-window rate limit; this is not bot detection or a WAF.
 
 
 ## Public intake abuse protection
@@ -89,3 +89,10 @@ Assignees are currently free-text labels, not authenticated staff accounts. In p
 Unauthenticated report creation uses a SQLite-backed fixed-window quota keyed by an HMAC of the direct network peer address. Defaults are 5 submissions per 60-second window per peer. Rejected requests receive HTTP 429 and a `Retry-After` header. Configure `RELAY_PUBLIC_RATE_LIMIT_MAX_REQUESTS` and `RELAY_PUBLIC_RATE_LIMIT_WINDOW_SECONDS` (window 1–86400 seconds; limit 1–1000).
 
 Set `RELAY_PUBLIC_RATE_LIMIT_SECRET` to a long random secret in every production environment. Production mode refuses public submissions if it is missing. Do not use raw IP addresses as database keys. The API intentionally ignores arbitrary `X-Forwarded-For` headers; if deployed behind a reverse proxy, configure trusted-proxy handling at the deployment layer before relying on per-client limits. The quota is shared across API workers using the same SQLite database, but a distributed deployment with separate databases needs a shared rate-limit service. This is a basic abuse barrier, not bot detection, CAPTCHA, content moderation or a substitute for WAF/monitoring.
+
+
+## Staff directory and assignment identities
+
+Each configured bearer-token profile may include a stable `staff_id`. If omitted, RELAY derives a slug from the actor label for backwards compatibility. IDs must be unique. `GET /api/staff` returns configured staff identities and assignability without exposing tokens. Only active configured admin, coordinator and operator identities may receive work orders; viewer and verifier roles are not operational assignees. Create or update work orders with `assignee_id`; the display label is resolved server-side. Legacy free-text assignees remain accepted for backwards compatibility and are not authenticated identities.
+
+`GET /api/staff/workload` reports active, blocked and overdue assigned work per configured identity, plus active unassigned work. It is descriptive workload visibility, not an automatic performance score or assignment algorithm. The directory is environment-configured rather than database-managed: add or remove a token profile and restart the API. This does not add password login, MFA, token expiry or per-user revocation.
