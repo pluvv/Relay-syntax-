@@ -7,6 +7,7 @@ Never commit tokens. In production, missing configuration fails closed.
 import hmac
 import json
 import os
+import re
 from typing import Callable
 from fastapi import Depends, Header, HTTPException
 
@@ -29,6 +30,12 @@ def _configured_tokens() -> dict:
             raise HTTPException(status_code=503, detail="Staff token entries are invalid")
         if profile.get("role") not in VALID_ROLES or not isinstance(profile.get("actor"), str) or not profile["actor"].strip():
             raise HTTPException(status_code=503, detail="Staff token profile requires actor and valid role")
+        staff_id = profile.get("staff_id")
+        if staff_id is not None and (not isinstance(staff_id, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{1,63}", staff_id)):
+            raise HTTPException(status_code=503, detail="Staff IDs must be 2-64 letters, numbers, underscores or hyphens")
+    ids = [profile.get("staff_id") or re.sub(r"[^a-z0-9]+", "-", profile["actor"].strip().lower()).strip("-")[:64] for profile in parsed.values()]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(status_code=503, detail="Each staff member must have a unique staff_id")
     return parsed
 
 
@@ -37,13 +44,14 @@ def current_staff(authorization: str | None = Header(default=None)) -> dict:
     if not configured:
         if os.getenv("RELAY_ENV", "development").lower() == "production":
             raise HTTPException(status_code=503, detail="Staff authentication is not configured")
-        return {"actor": "demo-operator", "role": "admin", "demo": True}
+        return {"staff_id": "demo-operator", "actor": "demo-operator", "role": "admin", "demo": True}
     scheme, _, supplied = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not supplied:
         raise HTTPException(status_code=401, detail="Staff bearer token required")
     for token, profile in configured.items():
         if hmac.compare_digest(token, supplied):
-            return {"actor": profile["actor"], "role": profile["role"], "demo": False}
+            staff_id = profile.get("staff_id") or re.sub(r"[^a-z0-9]+", "-", profile["actor"].strip().lower()).strip("-")[:64]
+            return {"staff_id": staff_id, "actor": profile["actor"], "role": profile["role"], "demo": False}
     raise HTTPException(status_code=401, detail="Invalid staff token")
 
 
@@ -54,3 +62,18 @@ def require_roles(*roles: str) -> Callable:
             raise HTTPException(status_code=403, detail="Your staff role cannot perform this action")
         return staff
     return dependency
+
+
+def staff_directory() -> list[dict]:
+    """Return staff identity fields only; never expose bearer tokens."""
+    configured = _configured_tokens()
+    if not configured:
+        if os.getenv("RELAY_ENV", "development").lower() == "production":
+            raise HTTPException(status_code=503, detail="Staff authentication is not configured")
+        return [{"staff_id": "demo-operator", "actor": "demo-operator", "role": "admin", "assignable": True, "demo": True}]
+    members = []
+    for profile in configured.values():
+        staff_id = profile.get("staff_id") or re.sub(r"[^a-z0-9]+", "-", profile["actor"].strip().lower()).strip("-")[:64]
+        members.append({"staff_id": staff_id, "actor": profile["actor"], "role": profile["role"],
+                        "assignable": profile["role"] in {"admin", "coordinator", "operator"}, "demo": False})
+    return sorted(members, key=lambda item: (item["actor"].casefold(), item["staff_id"]))
