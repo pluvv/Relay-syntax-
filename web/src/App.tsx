@@ -30,6 +30,7 @@ function OperationsDesk() {
   const [loading, setLoading] = useState(true)
   const [online, setOnline] = useState(false)
   const [mappedLocations, setMappedLocations] = useState<MappedLocation[]>([])
+  const [proximityPairs, setProximityPairs] = useState<any[]>([])
   const [staffRole, setStaffRole] = useState('')
   const [geoLatitude, setGeoLatitude] = useState('')
   const [geoLongitude, setGeoLongitude] = useState('')
@@ -69,12 +70,12 @@ function OperationsDesk() {
       if (!res.ok) throw new Error(res.status === 401 ? 'Staff token required or invalid · connect with an authorised token' : res.status === 403 ? 'This staff role cannot view the operations desk' : res.status === 503 ? 'Staff authentication is not configured for this deployment' : 'API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
-      const [locations, session] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/session').then(r=>r.ok?r.json():null)])
-      setMappedLocations(Array.isArray(locations)?locations:[]); setStaffRole(session?.role ?? '')
+      const [locations, proximity, session] = await Promise.all([apiFetch('/api/locations').then(r=>r.ok?r.json():[]), apiFetch('/api/locations/proximity?radius_m=100').then(r=>r.ok?r.json():null), apiFetch('/api/session').then(r=>r.ok?r.json():null)])
+      setMappedLocations(Array.isArray(locations)?locations:[]); setProximityPairs(Array.isArray(proximity?.pairs)?proximity.pairs:[]); setStaffRole(session?.role ?? '')
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch (err) {
-      setReports(demo); setQueueOrders([]); setMappedLocations([]); setStaffRole(''); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
+      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -284,6 +285,7 @@ function OperationsDesk() {
       <section className="geo-register">
         <div className="geo-register-head"><div><div className="eyebrow">01D / GEOGRAPHIC REGISTER</div><h2>Mapped locations</h2><p>Only coordinates explicitly recorded by authorised staff appear here. Text labels are never geocoded by assumption.</p></div><span className="geo-total">{mappedLocations.length.toString().padStart(2,'0')} / MAPPED</span></div>
         <div className="geo-register-list">{mappedLocations.length ? mappedLocations.map(point=><button key={point.report_id} className={'geo-register-item '+(selected?.id===point.report_id?'active':'')} onClick={()=>{const report=reports.find(item=>item.id===point.report_id);if(report)setSelected(report)}}><span className="geo-pin">◎</span><span><b>{point.title}</b><small>{point.location_label} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small></span><span className={'status status-'+point.status}>{label(point.status)}</span></button>) : <p className="muted">No coordinates recorded yet. Select a report and add a GPS reading or official geocoding reference.</p>}</div>
+        <div className="geo-proximity"><div className="eyebrow">PROXIMITY LEADS / 100 METRE REVIEW RADIUS</div>{proximityPairs.length ? proximityPairs.map((pair,i)=><div className="geo-pair" key={pair.first.report_id+'-'+pair.second.report_id}><span>0{i+1}</span><div><b>{pair.first.location_label}</b><small>{pair.first.title} ↔ {pair.second.title}</small></div><strong>{pair.distance_m} m</strong></div>) : <p className="muted">No mapped reports currently fall within 100 metres of another mapped report.</p>}<small className="geo-disclaimer">Distance is a triage signal only. Nearby reports may be unrelated; human review is required.</small></div>
       </section>
 
       <section className="coordination-board">
