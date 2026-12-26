@@ -63,7 +63,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [ ] Full operations-workflow browser tests and accessibility checks
 
 ## Milestone 3 — measured intelligence
-- [x] Small synthetic relationship-pair benchmark
+- [x] 41-pair synthetic relationship benchmark with hard negatives (author-labelled; not independently validated)
 - [x] Precision, recall and F1 reporting for the baseline
 - [ ] Expand and independently label a representative dataset
 - [ ] Compare lexical, rules-based and model-assisted approaches
