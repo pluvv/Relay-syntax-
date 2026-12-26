@@ -111,3 +111,12 @@ When an operator, coordinator or admin assigns a work order to another configure
 ## Browser origin policy (CORS)
 
 Development defaults to the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. Production defaults to no allowed browser origins until `RELAY_CORS_ORIGINS` is explicitly configured as a comma-separated list of exact HTTPS origins, for example `https://relay.example.org,https://ops.example.org`. Wildcards, paths and non-HTTPS production origins are rejected. CORS is a browser boundary, not authentication; staff endpoints still require valid bearer tokens.
+
+
+## API hardening and SQLite concurrency
+
+API responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a restrictive referrer policy and a permissions policy disabling camera/microphone access. API responses are marked `Cache-Control: no-store` and `Pragma: no-cache`. Production responses add HSTS; only enable production mode when the service is reached through HTTPS (including a correctly configured TLS-terminating reverse proxy).
+
+SQLite uses WAL journaling and a 15-second busy timeout to improve behaviour under concurrent reads and writes. This is still a single-node SQLite deployment pattern, not a substitute for a managed multi-node database. Backups must account for SQLite WAL state; use SQLite's online backup mechanism or a coordinated checkpoint/backup process rather than copying only the main database file while it is live.
+
+Configured staff bearer tokens must be 32–256 characters with no whitespace. Display actor labels are limited to 80 characters. Use cryptographically random tokens, one per person, and rotate them by replacing the environment configuration. This prototype still has no automatic expiry, MFA, self-service revocation or central account lifecycle.
