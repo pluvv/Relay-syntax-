@@ -39,12 +39,12 @@ def submit_report(payload: ReportCreate):
 
 
 @app.get("/api/reports", response_model=list[Report])
-def list_reports(staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def list_reports(staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     return store.list_reports()
 
 
 @app.get("/api/reports/{report_id}", response_model=Report)
-def get_report(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def get_report(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     report = store.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -52,7 +52,7 @@ def get_report(report_id: UUID, staff: dict = Depends(require_roles("viewer", "o
 
 
 @app.get("/api/reports/{report_id}/related")
-def related_reports(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def related_reports(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     report = store.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -66,7 +66,7 @@ def related_reports(report_id: UUID, staff: dict = Depends(require_roles("viewer
 
 
 @app.get("/api/reports/{report_id}/investigation")
-def investigation_brief(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def investigation_brief(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     report = store.get_report(report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -74,7 +74,7 @@ def investigation_brief(report_id: UUID, staff: dict = Depends(require_roles("vi
 
 
 @app.get("/api/reports/{report_id}/relationships")
-def relationship_reviews(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def relationship_reviews(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     if store.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return store.relationship_reviews_for(report_id)
@@ -90,7 +90,7 @@ def review_relationship(report_id: UUID, candidate_id: UUID, payload: Relationsh
 
 
 @app.get("/api/reports/{report_id}/audit")
-def get_audit(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def get_audit(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     if store.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return store.audit_for(report_id)
@@ -107,14 +107,14 @@ def create_work_order(report_id: UUID, payload: WorkOrderCreate, staff: dict = D
 
 
 @app.get("/api/reports/{report_id}/work-orders", response_model=list[WorkOrder])
-def report_work_orders(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def report_work_orders(report_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     if store.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return store.list_work_orders(report_id)
 
 
 @app.get("/api/work-orders")
-def list_work_orders(status: str | None = None, assignee: str | None = None, overdue: bool = False, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def list_work_orders(status: str | None = None, assignee: str | None = None, overdue: bool = False, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     orders = store.list_work_orders()
     now = datetime.now(timezone.utc)
     if status:
@@ -139,7 +139,7 @@ def list_work_orders(status: str | None = None, assignee: str | None = None, ove
 
 
 @app.get("/api/work-orders/{order_id}", response_model=WorkOrder)
-def get_work_order(order_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator"))):
+def get_work_order(order_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     order = store.get_work_order(order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Work order not found")
