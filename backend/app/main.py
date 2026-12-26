@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from .domain import (
@@ -106,9 +107,29 @@ def report_work_orders(report_id: UUID):
     return store.list_work_orders(report_id)
 
 
-@app.get("/api/work-orders", response_model=list[WorkOrder])
-def list_work_orders():
-    return store.list_work_orders()
+@app.get("/api/work-orders")
+def list_work_orders(status: str | None = None, assignee: str | None = None, overdue: bool = False):
+    orders = store.list_work_orders()
+    now = datetime.now(timezone.utc)
+    if status:
+        orders = [order for order in orders if order.status.value == status]
+    if assignee:
+        needle = assignee.casefold()
+        orders = [order for order in orders if needle in (order.assignee or "").casefold()]
+    if overdue:
+        def is_overdue(order):
+            if not order.due_at or order.status.value in {"completed", "cancelled"}:
+                return False
+            due = order.due_at if order.due_at.tzinfo else order.due_at.replace(tzinfo=timezone.utc)
+            return due < now
+        orders = [order for order in orders if is_overdue(order)]
+    reports = {str(report.id): report for report in store.list_reports()}
+    return [
+        {**order.model_dump(mode="json"),
+         "report_title": reports[str(order.report_id)].title,
+         "location_label": reports[str(order.report_id)].location_label}
+        for order in orders if str(order.report_id) in reports
+    ]
 
 
 @app.get("/api/work-orders/{order_id}", response_model=WorkOrder)
