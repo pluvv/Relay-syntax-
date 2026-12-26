@@ -35,7 +35,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Recipient-scoped assignment, two-sided reassignment, blocked-work and completion notifications
 - [x] Assign work orders to configured staff IDs with server-side eligibility checks
 - [x] Staff workload summaries for active, blocked, overdue, unassigned and legacy-labelled work
-- [ ] Workload-aware assignment suggestions
+- [x] Coordinator-only workload-aware assignment suggestions with transparent active/blocked/overdue signals and manual approval
 - [x] Recipient-scoped in-app notifications for assignment and reassignment
 
 ## Milestone 2 — operations workspace
