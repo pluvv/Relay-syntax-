@@ -61,3 +61,29 @@ def test_viewer_cannot_change_location_and_invalid_coordinates_are_rejected(monk
                            json={**payload, "latitude": 190})
     assert invalid.status_code == 422
     assert all(item["report_id"] != created["id"] for item in client.get("/api/locations", headers=coord_headers).json())
+
+def test_proximity_endpoint_returns_nearby_pairs_without_claiming_shared_cause(monkeypatch):
+    staff(monkeypatch)
+    headers = {"Authorization": f"Bearer {COORDINATOR}"}
+    first, second, distant = report(), report(), report()
+    coordinates = [
+        (first, 30.9010, 75.8570),
+        (second, 30.9010, 75.8575),
+        (distant, 30.9100, 75.8700),
+    ]
+    for item, latitude, longitude in coordinates:
+        response = client.patch(f"/api/reports/{item['id']}/location", headers=headers, json={
+            "latitude": latitude, "longitude": longitude, "method": "manual_gps",
+            "source_note": "Synthetic GPS coordinate for proximity algorithm testing."
+        })
+        assert response.status_code == 200
+    result = client.get("/api/locations/proximity?radius_m=100", headers=headers)
+    assert result.status_code == 200
+    payload = result.json()
+    assert payload["method"] == "haversine-distance-v1"
+    assert "does not establish a shared incident" in payload["notice"]
+    assert any({pair["first"]["report_id"], pair["second"]["report_id"]} == {first["id"], second["id"]}
+               for pair in payload["pairs"])
+    assert all(distant["id"] not in {pair["first"]["report_id"], pair["second"]["report_id"]}
+               for pair in payload["pairs"])
+    assert client.get("/api/locations/proximity?radius_m=5", headers=headers).status_code == 422
