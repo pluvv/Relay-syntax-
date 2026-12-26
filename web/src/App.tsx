@@ -26,7 +26,7 @@ const demo: Report[] = [
 const label = (s: string) => s.replace(/_/g, ' ')
 const time = (s: string) => new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }).format(new Date(s))
 
-function OperationsDesk() {
+function OperationsDesk({ onExit }: { onExit: () => void }) {
   const [reports, setReports] = useState<Report[]>([])
   const [selected, setSelected] = useState<Report | null>(null)
   const [query, setQuery] = useState('')
@@ -330,7 +330,7 @@ function OperationsDesk() {
     </aside>
     <main className="main" id="main-content" tabIndex={-1}>
       <header className="topbar">
-        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div>{online && (staffRole === 'coordinator' || staffRole === 'admin') && <button className="export-link" type="button" onClick={exportCaseRegister} disabled={exporting}>{exporting ? 'PREPARING…' : 'EXPORT REGISTER ↓'}</button>}<a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
+        <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div><button className="home-return" type="button" onClick={onExit}>← COMMAND CENTRE</button>{online && (staffRole === 'coordinator' || staffRole === 'admin') && <button className="export-link" type="button" onClick={exportCaseRegister} disabled={exporting}>{exporting ? 'PREPARING…' : 'EXPORT REGISTER ↓'}</button>}<a className="public-intake-link" href="/report">PUBLIC INTAKE ↗</a>
         <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
       {notifications.length > 0 && <section className="notification-inbox"><div className="notification-head"><div><div className="eyebrow">STAFF INBOX / HAND-OFFS</div><b>{notifications.filter(item=>!item.read_at).length} unread notifications</b></div><span>ASSIGNMENT UPDATES</span></div>{notifications.slice(0,5).map(item=><div className={'notification-item '+(item.read_at?'notification-read':'')} key={item.id}><div><b>{item.title}</b><p>{item.body}</p><small>{item.actor} · {time(item.created_at)}</small></div><div className="notification-actions"><button type="button" className="text-control" onClick={()=>{const parent=reports.find(report=>report.id===item.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{!item.read_at && <button type="button" className="text-control" onClick={()=>markNotificationRead(item)}>MARK READ</button>}</div></div>)}</section>}
@@ -457,6 +457,44 @@ function PublicReportPage() {
   </main></>
 }
 
+function RelayPresence({ mode, onMode }: { mode: 'standby' | 'listening' | 'analysing'; onMode: (mode: 'standby' | 'listening' | 'analysing') => void }) {
+  return <section className={`presence-stage presence-${mode}`} aria-label="RELAY intelligence presence">
+    <div className="presence-orbit orbit-one"/><div className="presence-orbit orbit-two"/><div className="presence-orbit orbit-three"/>
+    <div className="presence-core"><div className="core-ring ring-a"/><div className="core-ring ring-b"/><div className="core-ring ring-c"/><div className="core-eye"><span/><i/></div></div>
+    <div className="presence-coordinate coordinate-top">R / 01 <span>NETWORK INTELLIGENCE</span></div>
+    <div className="presence-coordinate coordinate-bottom">LOCAL INTERFACE <span>VOICE LINK NOT CONNECTED</span></div>
+    <div className="presence-readout"><span className="presence-led"/>{mode === 'standby' ? 'STANDING BY' : mode === 'listening' ? 'LISTENING · VISUAL PREVIEW' : 'ANALYSING · VISUAL PREVIEW'}</div>
+    <div className="presence-controls" aria-label="Presence animation states">
+      <button type="button" className={mode === 'standby' ? 'selected' : ''} onClick={()=>onMode('standby')}>STANDBY</button>
+      <button type="button" className={mode === 'listening' ? 'selected' : ''} onClick={()=>onMode('listening')}>LISTEN</button>
+      <button type="button" className={mode === 'analysing' ? 'selected' : ''} onClick={()=>onMode('analysing')}>ANALYSE</button>
+    </div>
+  </section>
+}
+
+function CommandCentre({ onOpenOperations }: { onOpenOperations: () => void }) {
+  const [mode, setMode] = useState<'standby' | 'listening' | 'analysing'>('standby')
+  const [menuOpen, setMenuOpen] = useState(false)
+  return <main className="command-centre">
+    <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> CORE SYSTEM / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
+    {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" aria-label="RELAY sections">
+      <div className="eyebrow">NAVIGATION / 01—06</div><button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
+      <a href="/report"><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>03</span><b>SENTINEL</b><small>Investigation and relationship review</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>05</span><b>Work orders & evidence</b><small>Ownership, attachments and verification</small></button>
+      <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
+    </nav></>}
+    <div className="command-body">
+      <section className="command-copy"><div className="eyebrow">FIELD INTELLIGENCE / SYSTEM 001</div><p className="command-kicker">OBSERVE. CONNECT. ACT.</p><h1>Complex systems.<br/><em>Clear decisions.</em></h1><p className="command-description">RELAY brings scattered field observations into one accountable operational picture. It surfaces connections, keeps evidence in view, and leaves consequential decisions with people.</p><button className="command-enter" onClick={onOpenOperations}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
+      <RelayPresence mode={mode} onMode={setMode}/>
+    </div>
+    <footer className="command-footer"><span>RELAY / REAL-WORLD INTELLIGENCE & ACTION NETWORK</span><span>INDEPENDENT SYSTEM · HUMAN-LED OPERATIONS</span></footer>
+  </main>
+}
+
 export default function App() {
-  return window.location.pathname === '/report' ? <PublicReportPage/> : <OperationsDesk/>
+  const [showOperations, setShowOperations] = useState(false)
+  if (window.location.pathname === '/report') return <PublicReportPage/>
+  return showOperations ? <OperationsDesk onExit={()=>setShowOperations(false)}/> : <CommandCentre onOpenOperations={()=>setShowOperations(true)}/>
 }
