@@ -62,9 +62,12 @@ This prototype does not yet have a user directory, password login, token expiry,
 - `GET /api/reports/{report_id}/investigation` returns SENTINEL v0 signals, evidence notes, limitations, and a heuristic score that is explicitly not a probability.
 - `POST /api/reports/{report_id}/relationships/{candidate_id}/review` records a human decision (`related` or `not_related`) with a required rationale. Original reports remain separate.
 - `GET /api/reports/{report_id}/relationships` returns review decisions involving that report.
-- `POST /api/reports/{report_id}/verify` records a verification evidence description and advances work awaiting verification to verified. The generic status endpoint cannot bypass this gate.
+- `GET /api/reports/{report_id}/evidence` lists private evidence metadata.
+- `POST /api/reports/{report_id}/evidence` accepts JPEG, PNG or PDF files up to 8 MB, checks declared media type against a file signature, stores files outside the public web root, and records uploader, size and SHA-256 in the audit history.
+- `GET /api/evidence/{evidence_id}/download` streams an attachment only to an authenticated staff role.
+- `POST /api/reports/{report_id}/verify` records a verification description and optional evidence IDs. Photo-reference verification requires a linked image; document-reference verification requires a linked PDF. The generic status endpoint cannot bypass this gate.
 
-In development without configured staff tokens, endpoints use a demo administrator identity. In production mode with staff tokens configured, the API enforces role checks and records the configured actor. Verification still stores an evidence description, not an uploaded or independently validated artefact. Do not expose the prototype publicly without the remaining deployment controls.
+In development without configured staff tokens, endpoints use a demo administrator identity. In production mode with staff tokens configured, the API enforces role checks and records the configured actor. Uploaded files are stored privately on the API host and linked to the report by metadata and SHA-256. A hash supports integrity comparison, not authenticity. The prototype does not perform malware scanning, OCR, content moderation, cloud replication, retention enforcement or backup automation; secure those before real deployment. Do not expose the prototype publicly without the remaining deployment controls.
 
 
 ## Work-order coordination
