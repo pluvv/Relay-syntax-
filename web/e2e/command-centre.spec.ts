@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('command centre is the home screen and exposes the original animated presence', async ({ page }) => {
+test('command centre is the home screen and exposes the original still presence', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /complex systems/i })).toBeVisible()
   await expect(page.getByRole('region', { name: /relay intelligence presence/i })).toBeVisible()
@@ -19,7 +19,7 @@ test('pop-up navigation opens the selected operations module', async ({ page }) 
   await expect(page.getByRole('button', { name: /command centre/i })).toBeVisible()
 })
 
-test('text command animates the presence and routes to the map without claiming AI or voice', async ({ page }) => {
+test('text command routes to the map and provides a spoken-ready response', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('textbox').fill('show me the map')
   await page.getByRole('button', { name: 'Send command' }).click()
@@ -73,4 +73,13 @@ test('command input is bounded and explains its navigation-only role', async ({ 
   const input = page.getByRole('textbox')
   await expect(input).toHaveAttribute('maxlength', '180')
   await expect(page.getByText(/navigation shortcut/i)).toBeVisible()
+})
+
+
+test('voice output can be switched off and quick actions are interactive', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /VOICE ON/i }).click()
+  await expect(page.getByRole('button', { name: /VOICE OFF/i })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: /Show the map/i }).click()
+  await expect(page.getByHeading('Mapped locations')).toBeVisible()
 })
