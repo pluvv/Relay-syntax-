@@ -7,6 +7,10 @@ type Report = {
   location_label: string; status: string; created_at: string;
 }
 const API = import.meta.env.VITE_RELAY_API ?? 'http://127.0.0.1:8000'
+function apiFetch(path: string, init: RequestInit = {}) {
+  const token = localStorage.getItem('relay_staff_token')
+  return apiFetch(path, {...init, headers: {...(init.headers ?? {}), ...(token ? {Authorization: 'Bearer ' + token} : {})}})
+}
 const demo: Report[] = [
   { id: 'demo-01', title: 'Water ingress near north stairwell', description: 'Damp patch spreading along the landing wall.', category: 'Facilities', location_label: 'North block · Level 2', status: 'under_review', created_at: new Date().toISOString() },
   { id: 'demo-02', title: 'Ceiling stain outside seminar room', description: 'New discolouration reported after rainfall.', category: 'Facilities', location_label: 'North block · Level 2', status: 'received', created_at: new Date(Date.now()-3600000).toISOString() },
@@ -23,6 +27,8 @@ export default function App() {
   const [siteFilter, setSiteFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [online, setOnline] = useState(false)
+  const [staffToken, setStaffToken] = useState(() => localStorage.getItem('relay_staff_token') ?? '')
+  const [tokenDraft, setTokenDraft] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({ title: '', description: '', category: 'Facilities', location_label: '' })
@@ -186,7 +192,7 @@ export default function App() {
     <main className="main">
       <header className="topbar">
         <div className="wordmark">RELAY <span>/ FIELD OPERATIONS</span></div>
-        <div className="top-right"><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
+        <div className="top-right"><form className="staff-connect" onSubmit={e=>{e.preventDefault();localStorage.setItem('relay_staff_token',tokenDraft.trim());setStaffToken(tokenDraft.trim());setTokenDraft('');refresh()}}><input aria-label="Staff access token" type="password" value={tokenDraft} onChange={e=>setTokenDraft(e.target.value)} placeholder={staffToken?'Staff token saved':'Staff access token'}/><button type="submit">CONNECT</button>{staffToken && <button type="button" onClick={()=>{localStorage.removeItem('relay_staff_token');setStaffToken('');refresh()}}>SIGN OUT</button>}</form><span className={'connection ' + (online ? 'live' : '')}><i/> {online ? 'API CONNECTED' : 'LOCAL PREVIEW'}</span><span className="date-stamp">{dateStamp}</span></div>
       </header>
       <section className="intro">
         <div><div className="eyebrow">CAMPUS NETWORK <span>—</span> OPERATIONS DESK / 01</div><h1>The work,<br/><em>in plain sight.</em></h1><p className="subhead">One working record of what was reported, what changed, and what still needs doing.</p></div>
