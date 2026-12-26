@@ -20,7 +20,7 @@ This is an active hackathon prototype. The repository currently contains:
 - SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
 - Human-reviewed relationship decisions with required rationale; original reports remain separate.
 - An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
-- React + TypeScript field-operations desk with a work-stage board, data-derived site register, intake queue, case record and cross-case coordination register.
+- React + TypeScript interface with a dedicated command-centre home screen, original animated cyan/amber orbital presence, responsive layout, and a pop-up module navigator.\n- Deterministic text command console that routes supported navigation requests to cases, maps, work orders, notifications and public intake. It is not a live AI assistant: voice input/output and generative conversation are not connected.\n- Separate field-operations desk with a work-stage board, data-derived site register, intake queue, case record and cross-case coordination register; the existing operational workflows remain available from the command-centre navigation.
 - Standalone public report intake at /report, separated from the staff operations desk and without exposing internal case listings.
 - Work-order queue with lifecycle, owner-text and overdue filters, parent-case context, and direct case navigation; staff-linked assignments, workload summaries and coordinator-only workload-aware assignment suggestions with human approval.
 - Staff-authenticated operations-attention API for stale active reports and overdue work orders, with clear non-SLA semantics.
