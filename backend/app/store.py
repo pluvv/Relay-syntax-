@@ -18,6 +18,7 @@ class Store:
             db.execute("CREATE TABLE IF NOT EXISTS relationship_reviews (id TEXT PRIMARY KEY, source_report_id TEXT NOT NULL, candidate_report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS work_orders (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS evidence_records (id TEXT PRIMARY KEY, report_id TEXT NOT NULL, payload TEXT NOT NULL, storage_name TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS public_intake_limits (client_key TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL, PRIMARY KEY (client_key, window_start))")
 
     def _connect(self):
         db = sqlite3.connect(self.path)
@@ -168,3 +169,37 @@ class Store:
         if row is None:
             return None
         return EvidenceRecord.model_validate_json(row["payload"]), row["storage_name"]
+
+
+    def consume_public_intake_quota(self, client_key: str, now_epoch: int,
+                                    window_seconds: int, max_requests: int) -> tuple[bool, int]:
+        """Atomically consume one fixed-window public-intake request.
+
+        Returns (allowed, retry_after_seconds). The caller must supply a keyed,
+        non-raw client identifier; this table never stores a plain IP address.
+        """
+        if window_seconds < 1 or max_requests < 1:
+            raise ValueError("Rate-limit window and request limit must be positive")
+        window_start = (now_epoch // window_seconds) * window_seconds
+        retry_after = max(1, window_start + window_seconds - now_epoch)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT request_count FROM public_intake_limits WHERE client_key = ? AND window_start = ?",
+                (client_key, window_start),
+            ).fetchone()
+            if row and row["request_count"] >= max_requests:
+                db.commit()
+                return False, retry_after
+            db.execute(
+                """INSERT INTO public_intake_limits (client_key, window_start, request_count)
+                   VALUES (?, ?, 1)
+                   ON CONFLICT(client_key, window_start)
+                   DO UPDATE SET request_count = request_count + 1""",
+                (client_key, window_start),
+            )
+            # Bound table growth without deleting the active window.
+            db.execute("DELETE FROM public_intake_limits WHERE window_start < ?",
+                       (window_start - (window_seconds * 2),))
+            db.commit()
+        return True, 0
