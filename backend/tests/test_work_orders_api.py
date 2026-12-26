@@ -115,3 +115,30 @@ def test_work_order_title_cannot_be_cleared():
     order = make_order(report["id"]).json()
     response = client.patch(f"/api/work-orders/{order['id']}", json={"title": None})
     assert response.status_code == 422
+
+
+def test_blocked_work_order_can_resume_with_audited_transitions():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    blocked = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "blocked", "note": "A required replacement part is unavailable."
+    })
+    assert blocked.status_code == 409
+    client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "in_progress", "note": "Technician has started the assigned task."
+    })
+    blocked = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "blocked", "note": "The repair requires a replacement component."
+    })
+    assert blocked.status_code == 200
+    resumed = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "in_progress", "note": "The replacement component has arrived."
+    })
+    assert resumed.status_code == 200
+    assert resumed.json()["status"] == "in_progress"
+
+
+def test_unknown_work_order_returns_not_found():
+    import uuid
+    response = client.get(f"/api/work-orders/{uuid.uuid4()}")
+    assert response.status_code == 404
