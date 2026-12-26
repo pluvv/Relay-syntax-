@@ -18,7 +18,9 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Environment-configured bearer-token staff identities and server-side role gates
 - [x] Actor attribution for relationship and work-order audit events
 - [ ] Managed staff directory, token expiry, MFA and revocation service
-- [ ] Actual evidence-file upload, retention and review
+- [x] Private JPEG/PNG/PDF evidence upload with size/type checks, authenticated downloads and audit metadata
+- [x] Link selected image/PDF evidence to corresponding verification decisions
+- [ ] Malware scanning, encrypted object storage, retention policy and tested backup/restore
 - [x] Work orders linked to reports, with instructions, free-text assignees and due dates
 - [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
 - [x] Work-order changes and hand-offs written to the parent report audit history
