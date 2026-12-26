@@ -27,8 +27,9 @@ RELAY is currently a hackathon prototype. This checklist is a deployment plannin
 - [ ] Use encrypted storage and encrypted backups for the database and evidence directory.
 - [x] Create and integrity-check consistent SQLite database backups.
 - [x] Restore a database backup to a new path without overwriting existing data.
-- [ ] Back up the evidence directory separately using an approved secure process.
-- [ ] Test full database and evidence restoration, not just backup creation.
+- [x] Create a manifest-based evidence archive and restore it to a new directory with SHA-256 verification.
+- [ ] Encrypt and store database/evidence backups separately from the live service.
+- [ ] Test a coordinated full restore of matching database and evidence backups.
 - [ ] Define incident response, access review and data-subject request procedures.
 - [ ] Complete a privacy and security review with the institution operating the service.
 
@@ -48,10 +49,10 @@ RELAY is currently a hackathon prototype. This checklist is a deployment plannin
 - Staff identities are environment-configured static bearer tokens, not managed user accounts.
 - Tokens do not expire automatically and there is no MFA or self-service revocation.
 - Evidence files are not malware-scanned or encrypted by RELAY.
-- Retention enforcement and backup/restore automation are not implemented.
+- Retention enforcement and scheduled backup automation are not implemented; database and evidence backup/restore utilities are manual and require a coordinated restore drill.
 - Public intake rate limiting is a basic fixed-window barrier, not CAPTCHA, bot detection or a WAF.
 - The relationship benchmark is small and synthetic; it does not establish real-world accuracy.
 - Geographic coordinates are recorded with provenance supplied by staff; RELAY does not independently verify them.
-- Browser E2E tests mock API responses in the current CI workflow; they do not yet prove a deployed end-to-end environment.
+- CI runs mocked browser workflow tests plus a live browser-to-API public-intake persistence test against a temporary local API; it does not test a deployed production environment.
 
 Do not remove these limitations from public-facing documentation until the corresponding controls are implemented and tested.
