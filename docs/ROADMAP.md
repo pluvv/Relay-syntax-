@@ -22,7 +22,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Minimum token length, token format and bounded staff display-name validation
 - [x] Actor attribution for relationship and work-order audit events
 - [x] Environment-derived staff directory with stable IDs and token-free read API
-- [ ] Database-managed accounts, token expiry, MFA and revocation service
+- [x] Optional ISO-8601 expiry for configured staff bearer tokens, with expired credentials rejected
+- [ ] Database-managed accounts, centrally managed revocation, MFA and token rotation service
 - [x] Private JPEG/PNG/PDF evidence upload with size/type checks, authenticated downloads and audit metadata
 - [x] Link selected image/PDF evidence to corresponding verification decisions
 - [ ] Malware scanning, encrypted object storage and retention policy
