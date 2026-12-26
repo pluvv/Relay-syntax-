@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("setup", "api", "web", "test", "seed", "benchmark", "help")]
+    [ValidateSet("setup", "api", "web", "test", "e2e", "seed", "benchmark", "help")]
     [string]$Command = "help"
 )
 
@@ -49,7 +49,7 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { throw "Web production build failed." }
         Write-Host "All local checks passed." -ForegroundColor Green
     }
-    "seed" {
+    "e2e" {\n        Set-Location $Web\n        npx playwright install chromium\n        if ($LASTEXITCODE -ne 0) { throw "Playwright browser installation failed." }\n        npm run test:e2e\n        if ($LASTEXITCODE -ne 0) { throw "Browser end-to-end tests failed." }\n    }\n    "seed" {
         Require-Venv
         Set-Location $Backend
         $env:RELAY_DB_PATH = Join-Path $Backend "relay-dev.sqlite3"
