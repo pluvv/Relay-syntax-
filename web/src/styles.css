@@ -142,7 +142,7 @@
 .geo-disclaimer{display:block;margin-top:9px;font:8px/1.6 'DM Mono';color:#99998e}
 
 
-.workload-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 12px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.workload-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 12px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .workload-summary>div{display:flex;flex-direction:column;gap:4px}
 .workload-summary b{font-size:22px;font-weight:600;letter-spacing:-.04em}
 .workload-summary small,.workload-people small{font-size:10px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
