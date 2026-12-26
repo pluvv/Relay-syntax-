@@ -38,6 +38,10 @@ A coordinator can record `related` or `not_related` with a required rationale us
 
 Decisions are stored independently and added to the source report's audit history. They do not merge records or assert a verified physical cause. The endpoint requires a coordinator or administrator role when configured staff authentication is enabled; the unauthenticated development fallback is a clearly documented demo administrator.
 
+## Current benchmark
+
+The repository includes 41 synthetic, author-labelled report pairs. The added cases deliberately include hard negatives: unrelated incidents sharing a building, category, or location label. The benchmark is a diagnostic check of the lexical candidate matcher at a fixed threshold; its labels have not been independently reviewed, and the corpus is not representative of a live campus. Treat every reported metric as a property of this small authored test set only.
+
 ## Failure modes to test
 
 - Similar words used for unrelated incidents.
