@@ -11,6 +11,7 @@ test('live public intake persists a report visible in the staff operations desk'
 
   await expect(page.getByText('REPORT RECEIVED')).toBeVisible()
   await page.goto('/')
+  await page.getByRole('button', { name: /enter operations/i }).click()
   await expect(page.getByText(title).first()).toBeVisible()
   await expect(page.getByText('West block, ground floor').first()).toBeVisible()
 })
@@ -18,6 +19,7 @@ test('live public intake persists a report visible in the staff operations desk'
 
 test('development admin can download the minimal case register from the live API', async ({ page }) => {
   await page.goto('/')
+  await page.getByRole('button', { name: /enter operations/i }).click()
   await expect(page.getByText('API CONNECTED')).toBeVisible()
   const exportButton = page.getByRole('button', { name: /export register/i })
   await expect(exportButton).toBeVisible()
@@ -38,6 +40,7 @@ test('geographic register plots multiple recorded locations', async ({ page }) =
     ]),
   }))
   await page.goto('/')
+  await page.getByRole('button', { name: /enter operations/i }).click()
   await expect(page.getByRole('region', { name: /map of reports with recorded coordinates/i })).toBeVisible()
   await expect(page.getByText('2 RECORDED LOCATIONS')).toBeVisible()
 })
