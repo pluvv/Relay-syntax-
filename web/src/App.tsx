@@ -540,7 +540,7 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
             setMode('responding')
             if (destination) {
               setReply('Opening ' + (destination === 'report' ? 'public intake' : destination === 'notifications' ? 'staff notifications' : destination === 'geography' ? 'geographic intelligence' : destination === 'coordination' ? 'work orders and coordination' : 'the case register. Select a case to inspect its SENTINEL and evidence details') + '.')
-              window.setTimeout(() => destination === 'report' ? window.location.assign('/report') : onOpenOperations(destination), 650)
+              window.setTimeout(() => destination === 'report' ? window.location.assign(import.meta.env.BASE_URL + 'report') : onOpenOperations(destination), 650)
             } else {
               window.setTimeout(() => setMode('standby'), 1400)
             }
@@ -560,6 +560,6 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
 export default function App() {
   const [showOperations, setShowOperations] = useState(false)
   const [initialSection, setInitialSection] = useState('cases')
-  if (window.location.pathname === '/report') return <PublicReportPage/>
+  if (window.location.pathname === import.meta.env.BASE_URL + 'report') return <PublicReportPage/>
   return showOperations ? <OperationsDesk initialSection={initialSection} onExit={()=>setShowOperations(false)}/> : <CommandCentre onOpenOperations={(section='cases')=>{setInitialSection(section);setShowOperations(true)}}/>
 }
