@@ -37,12 +37,13 @@ Open http://localhost:5173. In local development with no configured staff tokens
 1. Open the operations desk and inspect the five synthetic reports.
 2. Select the two north-block reports. Review related-report suggestions and SENTINEL signals; explain that these are leads, not proof of a shared cause.
 3. Inspect the seeded work orders in the coordination queue. Start one, block it, resume it, and complete it. Completing a work order does not verify the parent report.
-4. Create a synthetic report from /report. Return to the operations desk and refresh to see the new record.
-5. Select a report and record a GPS coordinate with a source note and optional accuracy. The geographic register should show it; open the case map and confirm the pin. Do not use guessed coordinates.
-6. Move a report through review, acceptance and in-progress stages until it awaits verification.
-7. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Downloads require staff authentication.
-8. For photo-reference verification, select an attached image. For document-reference verification, select an attached PDF. Enter written findings and submit verification. Inspect the audit history for the actor and evidence reference.
-9. Try verification without selecting the required matching attachment; the API should reject it.
+4. Review the operational attention panel. It separates reports that have not been updated within the selected inactivity window from work orders past their due timestamps. These are triage signals, not contractual SLA breaches or staff performance scores.
+5. Create a synthetic report from /report. Return to the operations desk and refresh to see the new record.
+6. Select a report and record a GPS coordinate with a source note and optional accuracy. The geographic register should show it; open the case map and confirm the pin. Do not use guessed coordinates.
+7. Move a report through review, acceptance and in-progress stages until it awaits verification.
+8. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Downloads require staff authentication.
+9. For photo-reference verification, select an attached image. For document-reference verification, select an attached PDF. Enter written findings and submit verification. Inspect the audit history for the actor and evidence reference.
+10. Try verification without selecting the required matching attachment; the API should reject it.
 
 ## 5. Test configured staff identities and notifications
 
@@ -76,3 +77,8 @@ The first command runs backend tests, the synthetic relationship benchmark and f
 - Workload counts are descriptive, not an automatic performance score or assignment algorithm.
 - The relationship benchmark uses a tiny synthetic dataset. Do not claim real-world accuracy or operational readiness.
 - The prototype is not an emergency service and must not be used for unattended operational decisions.
+
+
+## Production configuration note
+
+The API's CORS allowlist defaults to local Vite origins only in development. In production it allows no browser origins until `RELAY_CORS_ORIGINS` is explicitly set to exact HTTPS frontend origins. See `backend/.env.example` for a reference list of environment variables and `docs/DEPLOYMENT-CHECKLIST.md` for deployment gates. The example file is not automatically loaded by the API; set values in the hosting environment or process manager.
