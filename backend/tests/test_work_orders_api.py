@@ -1,0 +1,88 @@
+from datetime import datetime, timedelta, timezone
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+
+def make_report():
+    response = client.post("/api/reports", json={
+        "title": "Work order parent report",
+        "description": "A sufficiently detailed synthetic report for a work order.",
+        "category": "Facilities",
+        "location_label": "Test building level one",
+    })
+    assert response.status_code == 201
+    return response.json()
+
+
+def make_order(report_id):
+    return client.post(f"/api/reports/{report_id}/work-orders", json={
+        "title": "Inspect and repair leaking pipe",
+        "description": "Inspect the pipe joint, isolate the leak and document the repair.",
+        "assignee": "Facilities team",
+        "due_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
+    })
+
+
+def test_work_order_creation_listing_and_parent_link():
+    report = make_report()
+    created = make_order(report["id"])
+    assert created.status_code == 201
+    order = created.json()
+    assert order["report_id"] == report["id"]
+    assert order["assignee"] == "Facilities team"
+    assert client.get(f"/api/reports/{report['id']}/work-orders").json()[0]["id"] == order["id"]
+    assert any(item["id"] == order["id"] for item in client.get("/api/work-orders").json())
+
+
+def test_work_order_assignment_and_due_date_can_be_updated():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    response = client.patch(f"/api/work-orders/{order['id']}", json={
+        "assignee": "Electrical team",
+        "due_at": None,
+    })
+    assert response.status_code == 200
+    assert response.json()["assignee"] == "Electrical team"
+    assert response.json()["due_at"] is None
+
+
+def test_work_order_status_transitions_and_audit_history():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    started = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "in_progress", "note": "Technician has accepted the task."
+    })
+    assert started.status_code == 200
+    completed = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "completed", "note": "Repair completed and area cleaned."
+    })
+    assert completed.status_code == 200
+    audit = client.get(f"/api/reports/{report['id']}/audit").json()
+    assert any(item["event_type"] == "work_order.created" for item in audit)
+    assert any(item["event_type"] == "work_order.status_changed" for item in audit)
+
+
+def test_completed_work_order_cannot_be_reopened():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "in_progress", "note": "Work accepted by the team."
+    })
+    client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "completed", "note": "Work completed and checked."
+    })
+    rejected = client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status": "in_progress", "note": "Trying to reopen a closed task."
+    })
+    assert rejected.status_code == 409
+
+
+def test_work_order_requires_existing_parent_report():
+    import uuid
+    response = client.post(f"/api/reports/{uuid.uuid4()}/work-orders", json={
+        "title": "Inspect the reported fault",
+        "description": "Inspect the issue and document the next action.",
+    })
+    assert response.status_code == 404
