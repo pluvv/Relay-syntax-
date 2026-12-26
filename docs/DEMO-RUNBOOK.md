@@ -64,7 +64,7 @@ The directory is derived from configured token profiles; it is not a database-ma
     .\relay.ps1 test
     .\relay.ps1 e2e
 
-The first command runs backend tests, the synthetic relationship benchmark and frontend production build. The second installs Chromium on first use and runs browser end-to-end checks for public intake and staff assignment. Browser tests mock API responses; they do not replace a live end-to-end deployment test.
+The first command runs backend tests, the synthetic relationship benchmark and frontend production build. The second installs Chromium on first use and runs browser end-to-end checks for public intake and staff assignment. The suite includes mocked workflow tests and a live public-intake browser-to-API test in CI. The live test exercises the real FastAPI service and SQLite persistence, but it is not a deployed production environment test.
 
 ## Known limitations
 
