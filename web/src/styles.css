@@ -56,3 +56,5 @@
 .coordination-empty{padding:18px 0}
 @media(max-width:760px){.coordination-head{align-items:stretch;flex-direction:column}.coordination-tools input{flex:1;width:auto}.coordination-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.coordination-row>.text-control,.coordination-row>.work-action{justify-self:start}.coordination-row>.status{justify-self:end}}
 @media(max-width:560px){.coordination-board{padding:16px 12px;margin-bottom:20px}.coordination-tools{width:100%}.coordination-tools select{max-width:115px}.coordination-main>small{font-size:8px}}
+
+.work-action.muted-action{color:#9a8b82}.work-action.muted-action:hover{color:#8d5d52}
