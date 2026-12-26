@@ -17,7 +17,10 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Verification endpoint requires a structured evidence description
 - [ ] Authenticated staff identities and role-based permissions
 - [ ] Actual evidence-file upload, retention and review
-- [ ] Work orders, owners, due dates and hand-offs
+- [x] Work orders linked to reports, with instructions, free-text assignees and due dates
+- [x] Controlled work-order progression (open, in progress, blocked, completed, cancelled)
+- [x] Work-order changes and hand-offs written to the parent report audit history
+- [ ] Authenticated staff assignment, workload balancing and notification hand-offs
 
 ## Milestone 2 — operations workspace
 - [x] Editorial field-operations interface
@@ -25,6 +28,7 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Data-derived site register and location filtering
 - [x] Case detail, related leads, human review and case history
 - [ ] Geographic map using verified coordinates (not guessed pins)
+- [ ] Dedicated coordination queue across all work orders
 - [ ] Time-range filtering and workload ownership
 - [ ] Accessible public reporting flow
 - [ ] Repeatable seeded campus scenario and guided demo
@@ -45,6 +49,6 @@ RELAY is being built as a human-led operations system. The interface should make
 
 ## Release gates
 
-The current repository is a hackathon prototype, not a production operations system. Authentication, role enforcement, secure evidence storage, privacy review, backup/recovery, abuse controls, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
+The current repository is a hackathon prototype, not a production operations system. Authentication, role enforcement, authenticated assignees, secure evidence storage, privacy review, backup/recovery, abuse controls, and real-world validation are release blockers. A UI control or successful build alone does not make a workflow complete.
 
 Do not mark a checkbox complete until implementation and reproducible test evidence exist.
