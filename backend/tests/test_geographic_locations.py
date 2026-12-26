@@ -45,7 +45,7 @@ def test_coordinator_can_record_coordinates_and_map_feed_uses_only_recorded_poin
     point = next(item for item in mapped.json() if item["report_id"] == created["id"])
     assert point["method"] == "manual_gps"
     audit = client.get(f"/api/reports/{created['id']}/audit", headers=headers).json()
-    assert any(item["event_type"] == "report.location_recorded" and "Coordinates captured on site" in item["detail"] for item in audit)
+    assert any(item["event_type"] == "report.location_recorded" and "Coordinates captured on site" in item["detail"] and "latitude=30.901" in item["detail"] for item in audit)
 
 
 def test_viewer_cannot_change_location_and_invalid_coordinates_are_rejected(monkeypatch):
