@@ -497,7 +497,8 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
         if (!text || mode !== 'standby') return
         setLastCommand(text); setCommand(''); setMode('listening'); setReply('Receiving your request…')
         const lower = text.toLowerCase()
-        const destination = /public intake|submit report|new report/.test(lower) ? 'report'\n          : /notification|inbox|hand.?off/.test(lower) ? 'notifications'\n          : /sentinel|investigat|related report/.test(lower) ? 'cases'
+        const destination = /public intake|submit report|new report/.test(lower) ? 'report'
+          : /notification|inbox|hand.?off/.test(lower) ? 'notifications'\n          : /sentinel|investigat|related report/.test(lower) ? 'cases'
           : /map|geograph|location|nearby/.test(lower) ? 'geography'
           : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
           : /evidence|verification|verify/.test(lower) ? 'cases'
