@@ -47,6 +47,6 @@ test('command console can open public intake without entering the staff desk', a
 test('notifications remains a navigable module when the inbox is empty', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /explore/i }).click()
-  await page.getByRole('dialog', { name: /relay sections/i }).getByRole('button', { name: /notifications/i }).click()
+  await page.getByRole('dialog', { name: /relay sections/i }).getByRole('button', { name: /^08 Notifications/i }).click()
   await expect(page.getByText('STAFF INBOX / HAND-OFFS')).toBeVisible()
 })
