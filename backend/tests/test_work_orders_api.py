@@ -149,3 +149,35 @@ def test_empty_work_order_patch_is_rejected():
     order = make_order(report["id"]).json()
     response = client.patch(f"/api/work-orders/{order['id']}", json={})
     assert response.status_code == 422
+
+
+def test_global_queue_includes_parent_context_and_supports_filters():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    queue = client.get("/api/work-orders")
+    assert queue.status_code == 200
+    item = next(row for row in queue.json() if row["id"] == order["id"])
+    assert item["report_title"] == report["title"]
+    assert item["location_label"] == report["location_label"]
+    assert any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"status":"open"}).json())
+    assert any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"assignee":"FACILITIES"}).json())
+    assert not any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"status":"completed"}).json())
+
+
+def test_overdue_filter_excludes_completed_work():
+    report = make_report()
+    response = client.post(f"/api/reports/{report['id']}/work-orders", json={
+        "title":"Inspect overdue equipment",
+        "description":"Inspect the equipment and document its condition.",
+        "due_at":(datetime.now(timezone.utc)-timedelta(days=1)).isoformat()
+    })
+    assert response.status_code == 201
+    order = response.json()
+    assert any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"overdue":"true"}).json())
+    client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status":"in_progress", "note":"Technician started the overdue task."
+    })
+    client.post(f"/api/work-orders/{order['id']}/status", json={
+        "status":"completed", "note":"Task completed and inspected."
+    })
+    assert not any(row["id"] == order["id"] for row in client.get("/api/work-orders", params={"overdue":"true"}).json())
