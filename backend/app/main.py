@@ -389,6 +389,60 @@ def list_work_orders(status: str | None = None, assignee: str | None = None, ass
     ]
 
 
+@app.get("/api/work-orders/{order_id}/assignment-suggestions")
+def work_order_assignment_suggestions(
+    order_id: UUID,
+    staff: dict = Depends(require_roles("coordinator")),
+):
+    """Rank eligible staff by transparent workload signals; never assigns automatically."""
+    order = store.get_work_order(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    if order.status.value in {"completed", "cancelled"}:
+        raise HTTPException(status_code=409, detail="Closed work orders cannot be reassigned")
+    now = datetime.now(timezone.utc)
+    orders = store.list_work_orders()
+    suggestions = []
+    for member in staff_directory():
+        if not member["assignable"] or member["staff_id"] == order.assignee_id:
+            continue
+        assigned = [
+            item for item in orders
+            if item.assignee_id == member["staff_id"]
+            and item.status.value in {"open", "in_progress", "blocked"}
+        ]
+        overdue_count = 0
+        blocked_count = 0
+        for item in assigned:
+            if item.status.value == "blocked":
+                blocked_count += 1
+            if item.due_at:
+                due = item.due_at if item.due_at.tzinfo else item.due_at.replace(tzinfo=timezone.utc)
+                if due < now:
+                    overdue_count += 1
+        suggestions.append({
+            "staff_id": member["staff_id"],
+            "actor": member["actor"],
+            "role": member["role"],
+            "active_work_orders": len(assigned),
+            "blocked_work_orders": blocked_count,
+            "overdue_work_orders": overdue_count,
+            "reason": (
+                f"{len(assigned)} active assignment(s), {blocked_count} blocked, "
+                f"{overdue_count} overdue. Workload indicators only; confirm skills, availability and location."
+            ),
+        })
+    suggestions.sort(key=lambda item: (
+        item["active_work_orders"], item["overdue_work_orders"],
+        item["blocked_work_orders"], item["actor"].casefold(), item["staff_id"]
+    ))
+    return {
+        "work_order_id": str(order.id),
+        "suggestions": suggestions,
+        "notice": "Suggestions are workload-based prompts, not capacity or competence assessments. A coordinator must confirm suitability and assign manually.",
+    }
+
+
 @app.get("/api/work-orders/{order_id}", response_model=WorkOrder)
 def get_work_order(order_id: UUID, staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
     order = store.get_work_order(order_id)
