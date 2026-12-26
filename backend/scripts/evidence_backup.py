@@ -72,9 +72,12 @@ def backup_evidence(database: str | Path, evidence_dir: str | Path, output: str 
             bad = archive.testzip()
             if bad:
                 raise ValueError(f"Evidence archive CRC check failed: {bad}")
-        if output.exists():
+        # Hard-link publication is atomic and fails if another process created output.
+        try:
+            os.link(temp, output)
+        except FileExistsError:
             raise FileExistsError(f"Refusing to overwrite evidence backup: {output}")
-        temp.replace(output)
+        temp.unlink(missing_ok=True)
     except Exception:
         temp.unlink(missing_ok=True)
         raise
