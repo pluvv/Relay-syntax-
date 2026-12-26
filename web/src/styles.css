@@ -38,3 +38,21 @@
 .work-order-form input,.work-order-form textarea{width:100%;border:1px solid #d6d4cc;background:#f8f7f2;padding:9px;font:11px 'DM Sans';color:#292b25;outline:none;resize:vertical}
 .work-order-form input:focus,.work-order-form textarea:focus{border-color:#7a845c}
 .work-order-form .primary{margin-top:5px}
+
+/* Cross-case coordination register: work is visible independently of case selection. */
+.coordination-board{border:1px solid #d6d4cc;background:#eeece5;margin:0 0 30px;padding:20px 22px}
+.coordination-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.coordination-head h2{font:600 19px Manrope;letter-spacing:-.5px;margin:5px 0}
+.coordination-head p{font-size:10px;color:#898a7f;margin:0}
+.coordination-tools{display:flex;gap:8px;align-items:center}
+.coordination-tools input,.coordination-tools select{height:34px;border:1px solid #d6d4cc;background:#f7f6f0;padding:0 9px;color:#56584e;font:10px 'DM Sans';outline:none}
+.coordination-tools input{width:180px}
+.coordination-tools input:focus,.coordination-tools select:focus{border-color:#7a845c}
+.coordination-list{margin-top:17px;border-top:1px solid #d6d4cc}
+.coordination-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:14px;padding:12px 3px;border-bottom:1px solid #d6d4cc}
+.coordination-main{min-width:0;display:flex;flex-direction:column;gap:5px}
+.coordination-main>b{font:600 11px Manrope;color:#34362e}
+.coordination-main>small{font:9px 'DM Mono';color:#929387;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coordination-empty{padding:18px 0}
+@media(max-width:760px){.coordination-head{align-items:stretch;flex-direction:column}.coordination-tools input{flex:1;width:auto}.coordination-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.coordination-row>.text-control,.coordination-row>.work-action{justify-self:start}.coordination-row>.status{justify-self:end}}
+@media(max-width:560px){.coordination-board{padding:16px 12px;margin-bottom:20px}.coordination-tools{width:100%}.coordination-tools select{max-width:115px}.coordination-main>small{font-size:8px}}
