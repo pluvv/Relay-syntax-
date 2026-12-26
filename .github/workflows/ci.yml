@@ -37,10 +37,7 @@ jobs:
       - name: Start API for live browser integration
         run: |
           cd ../backend
-          export COORDINATOR_TOKEN=$(python -c "import hashlib; print(hashlib.sha256(b'relay-ci-coordinator').hexdigest())")
-          export OPERATOR_TOKEN=$(python -c "import hashlib; print(hashlib.sha256(b'relay-ci-operator').hexdigest())")
-          STAFF_TOKENS=$(python -c "import json,os; print(json.dumps({os.environ['COORDINATOR_TOKEN']:{'staff_id':'coord-01','actor':'CI Coordinator','role':'coordinator'},os.environ['OPERATOR_TOKEN']:{'staff_id':'ops-01','actor':'CI Operator','role':'operator'}}))")
-          nohup env RELAY_ENV=production RELAY_STAFF_TOKENS="$STAFF_TOKENS" \
+          nohup env RELAY_ENV=development \
             RELAY_DB_PATH=/tmp/relay-e2e.sqlite3 \
             RELAY_EVIDENCE_DIR=/tmp/relay-e2e-evidence \
             RELAY_CORS_ORIGINS=http://127.0.0.1:4173 \
