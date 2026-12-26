@@ -431,6 +431,7 @@ function PublicReportPage() {
     </form>}
     <footer className="public-footer"><span>RELAY / REPORT → REVIEW → VERIFY</span><span>OBSERVATIONS ARE REVIEWED BY PEOPLE.</span></footer>
   </main></>
+}
 
 export default function App() {
   return window.location.pathname === '/report' ? <PublicReportPage/> : <OperationsDesk/>
