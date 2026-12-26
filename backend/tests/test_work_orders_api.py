@@ -86,3 +86,32 @@ def test_work_order_requires_existing_parent_report():
         "description": "Inspect the issue and document the next action.",
     })
     assert response.status_code == 404
+
+
+def test_work_order_cannot_be_created_for_verified_report():
+    report = make_report()
+    client.post(f"/api/reports/{report['id']}/status", json={
+        "status": "under_review", "note": "Coordinator begins review."
+    })
+    client.post(f"/api/reports/{report['id']}/status", json={
+        "status": "accepted", "note": "Report accepted for action."
+    })
+    client.post(f"/api/reports/{report['id']}/status", json={
+        "status": "in_progress", "note": "Work has started."
+    })
+    client.post(f"/api/reports/{report['id']}/status", json={
+        "status": "awaiting_verification", "note": "Work is ready for verification."
+    })
+    client.post(f"/api/reports/{report['id']}/verify", json={
+        "evidence_kind": "on_site_inspection",
+        "evidence_details": "An on-site inspection confirmed the reported issue has been addressed."
+    })
+    response = make_order(report["id"])
+    assert response.status_code == 409
+
+
+def test_work_order_title_cannot_be_cleared():
+    report = make_report()
+    order = make_order(report["id"]).json()
+    response = client.patch(f"/api/work-orders/{order['id']}", json={"title": None})
+    assert response.status_code == 422
