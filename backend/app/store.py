@@ -127,9 +127,15 @@ class Store:
     def update_work_order(self, order: WorkOrder, changes: WorkOrderUpdate, actor: str = "demo-operator") -> WorkOrder:
         patch = changes.model_dump(exclude_unset=True)
         updated = order.model_copy(update={**patch, "updated_at": utc_now()})
-        changed = ", ".join(sorted(patch)) or "no fields"
+        details = []
+        if "assignee_id" in patch or "assignee" in patch:
+            old_owner = f"{order.assignee or 'Unassigned'} [{order.assignee_id or 'no staff ID'}]"
+            new_owner = f"{updated.assignee or 'Unassigned'} [{updated.assignee_id or 'no staff ID'}]"
+            details.append(f"owner changed: {old_owner} -> {new_owner}")
+        for field in sorted(set(patch) - {"assignee", "assignee_id"}):
+            details.append(f"{field} updated")
         event = AuditEvent(report_id=order.report_id, event_type="work_order.updated", actor=actor,
-                           detail=f"Work order {order.id} updated: {changed}")
+                           detail=f"Work order {order.id} updated: {'; '.join(details) or 'no fields'}")
         with self._connect() as db:
             db.execute("UPDATE work_orders SET payload = ? WHERE id = ?",
                        (updated.model_dump_json(), str(order.id)))
