@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -30,13 +30,12 @@ const markerColour = (status: string) => {
 export default function GeographicMap({ points, onSelectReport }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const selectRef = useRef(onSelectReport)
+  const validPoints = useMemo(() => points.filter(point => Number.isFinite(point.latitude) && Number.isFinite(point.longitude) && Math.abs(point.latitude) <= 90 && Math.abs(point.longitude) <= 180), [points])
 
   useEffect(() => { selectRef.current = onSelectReport }, [onSelectReport])
 
   useEffect(() => {
-    if (!host.current || points.length === 0) return
-    const valid = points.filter(point => Number.isFinite(point.latitude) && Number.isFinite(point.longitude) && Math.abs(point.latitude) <= 90 && Math.abs(point.longitude) <= 180)
-    if (!valid.length) return
+    if (!host.current || validPoints.length === 0) return
 
     const map = L.map(host.current, { scrollWheelZoom: false, zoomControl: true, preferCanvas: true })
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -45,7 +44,7 @@ export default function GeographicMap({ points, onSelectReport }: Props) {
     }).addTo(map)
 
     const bounds = L.latLngBounds([])
-    valid.forEach(point => {
+    validPoints.forEach(point => {
       const position: L.LatLngExpression = [point.latitude, point.longitude]
       bounds.extend(position)
       const marker = L.circleMarker(position, {
@@ -64,10 +63,24 @@ export default function GeographicMap({ points, onSelectReport }: Props) {
       state.textContent = point.status.replace(/_/g, ' ')
       popup.append(title, location, state)
       marker.bindPopup(popup)
-      marker.on('click', () => selectRef.current(point.report_id))
+      const select = () => selectRef.current(point.report_id)
+      marker.on('click', select)
+      const markerElement = marker.getElement()
+      if (markerElement) {
+        markerElement.setAttribute('role', 'button')
+        markerElement.setAttribute('tabindex', '0')
+        markerElement.setAttribute('aria-label', `Open case: ${point.title}, ${point.location_label}, ${point.status.replace(/_/g, ' ')}`)
+        markerElement.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            select()
+            marker.openPopup()
+          }
+        })
+      }
     })
 
-    if (valid.length === 1) map.setView(bounds.getCenter(), 16)
+    if (validPoints.length === 1) map.setView(bounds.getCenter(), 16)
     else map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 })
     const resize = () => map.invalidateSize()
     window.addEventListener('resize', resize)
@@ -75,12 +88,12 @@ export default function GeographicMap({ points, onSelectReport }: Props) {
       window.removeEventListener('resize', resize)
       map.remove()
     }
-  }, [points])
+  }, [validPoints])
 
-  if (!points.length) return <div className="relay-map-empty">No verified coordinates have been recorded yet. Add a GPS reading or authoritative map reference to a case to place it on the network map.</div>
+  if (!validPoints.length) return <div className="relay-map-empty">{points.length ? 'No valid coordinates are available. Check that each recorded latitude and longitude is within geographic bounds.' : 'No coordinates have been recorded yet. Add a GPS reading or authoritative map reference to a case to place it on the network map.'}</div>
 
   return <div className="relay-map">
     <div ref={host} className="relay-map-canvas" role="region" aria-label="Map of reports with recorded coordinates" />
-    <div className="relay-map-note"><span>{points.length} RECORDED LOCATION{points.length === 1 ? '' : 'S'} · SELECT A PIN TO OPEN ITS CASE</span><span>MAP DATA &copy; OPENSTREETMAP CONTRIBUTORS</span></div>
+    <div className="relay-map-note"><span>{validPoints.length} RECORDED LOCATION{validPoints.length === 1 ? '' : 'S'} · SELECT A PIN TO OPEN ITS CASE</span><span>MAP DATA &copy; OPENSTREETMAP CONTRIBUTORS</span></div>
   </div>
 }
