@@ -9,7 +9,9 @@ from urllib.parse import urlsplit
 from datetime import datetime, timezone, timedelta
 from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+import csv
+import io
 from .domain import (
     Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
     ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
@@ -185,6 +187,43 @@ def mark_notification_read(notification_id: UUID, staff: dict = Depends(current_
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "relay-api"}
+
+
+def _csv_safe(value):
+    """Neutralise spreadsheet formula prefixes in untrusted text fields."""
+    text = "" if value is None else str(value)
+    probe = text.lstrip(" \t\r\n")
+    if probe.startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
+@app.get("/api/exports/reports.csv")
+def export_reports_csv(status: str | None = None,
+                       staff: dict = Depends(require_roles("coordinator"))):
+    """Export a minimal case register; descriptions and evidence are deliberately excluded."""
+    if status is not None and status not in {item.value for item in ReportStatus}:
+        raise HTTPException(status_code=422, detail="Unknown report status")
+    reports = store.list_reports()
+    if status is not None:
+        reports = [report for report in reports if report.status.value == status]
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\\r\\n")
+    writer.writerow(["report_id", "title", "category", "location", "status",
+                     "created_at", "updated_at", "latitude", "longitude"])
+    for report in reports:
+        writer.writerow([
+            str(report.id), _csv_safe(report.title), _csv_safe(report.category),
+            _csv_safe(report.location_label), report.status.value,
+            report.created_at.isoformat(), report.updated_at.isoformat(),
+            report.latitude if report.latitude is not None else "",
+            report.longitude if report.longitude is not None else "",
+        ])
+    return Response(
+        content="\\ufeff" + output.getvalue(), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="relay-case-register.csv"',
+                 "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.post("/api/reports", response_model=Report, status_code=201)
