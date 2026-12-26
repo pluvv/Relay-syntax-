@@ -42,6 +42,24 @@ class Store:
             row = db.execute("SELECT payload FROM reports WHERE id = ?", (str(report_id),)).fetchone()
         return Report.model_validate_json(row["payload"]) if row else None
 
+
+    def update_report_location(self, report: Report, latitude: float, longitude: float,
+                               accuracy_m: float | None, method: str, source_note: str,
+                               actor: str) -> Report:
+        updated = report.model_copy(update={
+            "latitude": latitude, "longitude": longitude,
+            "location_accuracy_m": accuracy_m, "location_method": method,
+            "location_source_note": source_note, "updated_at": utc_now()
+        })
+        event = AuditEvent(report_id=report.id, event_type="report.location_recorded", actor=actor,
+                           detail=f"Coordinates recorded ({method}); accuracy_m={accuracy_m}; source: {source_note}")
+        with self._connect() as db:
+            db.execute("UPDATE reports SET payload = ? WHERE id = ?",
+                       (updated.model_dump_json(), str(report.id)))
+            db.execute("INSERT INTO audit_events VALUES (?, ?, ?)",
+                       (str(event.id), str(report.id), event.model_dump_json()))
+        return updated
+
     def change_status(self, report: Report, status: ReportStatus, note: str, actor: str) -> Report:
         updated = report.model_copy(update={"status": status, "updated_at": utc_now()})
         event = AuditEvent(report_id=report.id, event_type="report.status_changed", actor=actor,
