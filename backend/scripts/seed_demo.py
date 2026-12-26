@@ -1,5 +1,5 @@
 """Populate a fresh local database with explicitly synthetic campus reports."""
-from app.domain import ReportCreate
+from app.domain import ReportCreate, WorkOrderCreate
 from app.store import Store
 
 SAMPLES = [
@@ -16,9 +16,14 @@ def main():
     if store.list_reports():
         print("Database already contains reports; refusing to add duplicate demo data.")
         return
+    created = []
     for sample in SAMPLES:
         report = store.create_report(sample)
+        created.append(report)
         print(f"Created {report.id}: {report.title}")
+    store.create_work_order(created[0].id, WorkOrderCreate(title="Inspect the north stairwell ingress", description="Inspect the landing, trace visible water ingress and record findings for the coordinator.", assignee="Facilities team"), actor="demo-seed")
+    store.create_work_order(created[3].id, WorkOrderCreate(title="Assess the library entrance door", description="Check the automatic door sensor and mechanism, then report whether a repair is required.", assignee="Accessibility team"), actor="demo-seed")
+    print("Created 2 synthetic work orders for the operations queue.")
     print("Synthetic demo data loaded. These records do not describe real incidents.")
 
 
