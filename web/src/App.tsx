@@ -53,11 +53,11 @@ export default function App() {
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch(API + '/api/reports')
+      const res = await apiFetch('/api/reports')
       if (!res.ok) throw new Error('API unavailable')
       const data = await res.json()
       setReports(data); setOnline(true); setError('')
-      const queue = await fetch(API + '/api/work-orders').then(r => r.ok ? r.json() : [])
+      const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch {
       setReports(demo); setQueueOrders([]); setOnline(false); setError('Showing illustrative sample records · API not connected')
@@ -67,15 +67,15 @@ export default function App() {
 
   useEffect(() => {
     if (!selected || selected.id.startsWith('demo-') || !online) { setRelated([]); setInvestigation(null); setRelationshipReviews([]); setReviewTarget(null); setWorkOrders([]); return }
-    fetch(API + '/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
-    fetch(API + '/api/reports/' + selected.id + '/investigation').then(r => r.json()).then(d => setInvestigation(d)).catch(() => setInvestigation(null))
-    fetch(API + '/api/reports/' + selected.id + '/relationships').then(r => r.json()).then(d => setRelationshipReviews(Array.isArray(d) ? d : [])).catch(() => setRelationshipReviews([]))
-    fetch(API + '/api/reports/' + selected.id + '/work-orders').then(r => r.json()).then(d => setWorkOrders(Array.isArray(d) ? d : [])).catch(() => setWorkOrders([]))
+    apiFetch('/api/reports/' + selected.id + '/related').then(r => r.json()).then(d => setRelated(d.suggestions ?? [])).catch(() => setRelated([]))
+    apiFetch('/api/reports/' + selected.id + '/investigation').then(r => r.json()).then(d => setInvestigation(d)).catch(() => setInvestigation(null))
+    apiFetch('/api/reports/' + selected.id + '/relationships').then(r => r.json()).then(d => setRelationshipReviews(Array.isArray(d) ? d : [])).catch(() => setRelationshipReviews([]))
+    apiFetch('/api/reports/' + selected.id + '/work-orders').then(r => r.json()).then(d => setWorkOrders(Array.isArray(d) ? d : [])).catch(() => setWorkOrders([]))
   }, [selected, online])
 
   useEffect(() => {
     if (!selected || selected.id.startsWith('demo-') || !online) { setAudit([]); return }
-    fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()).then(d => setAudit(Array.isArray(d) ? d : [])).catch(() => setAudit([]))
+    apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()).then(d => setAudit(Array.isArray(d) ? d : [])).catch(() => setAudit([]))
   }, [selected, online])
 
   const siteGroups = useMemo(() => {
@@ -101,7 +101,7 @@ export default function App() {
   async function submit(e: FormEvent) {
     e.preventDefault(); setError('')
     try {
-      const res = await fetch(API + '/api/reports', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(form) })
+      const res = await apiFetch('/api/reports', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(form) })
       if (!res.ok) throw new Error('Could not submit report. Check required fields and API.')
       const created = await res.json(); setShowForm(false); setForm({title:'',description:'',category:'Facilities',location_label:''}); await refresh(); setSelected(created)
     } catch (err) { setError(err instanceof Error ? err.message : 'Submission failed') }
@@ -116,7 +116,7 @@ export default function App() {
     const step = next[report.status]
     if (!step) return
     try {
-      const res = await fetch(API + '/api/reports/' + report.id + '/status', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:step.status,note:step.note}) })
+      const res = await apiFetch('/api/reports/' + report.id + '/status', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:step.status,note:step.note}) })
       if (!res.ok) throw new Error('This transition is not available.')
       const updated = await res.json(); setSelected(updated); await refresh()
     } catch (err) { setError(err instanceof Error ? err.message : 'Update failed') }
@@ -126,7 +126,7 @@ export default function App() {
     e.preventDefault()
     if (!selected || !reviewTarget) return
     try {
-      const res = await fetch(API + '/api/reports/' + selected.id + '/relationships/' + reviewTarget.report_id + '/review', {
+      const res = await apiFetch('/api/reports/' + selected.id + '/relationships/' + reviewTarget.report_id + '/review', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         body: JSON.stringify({decision: reviewDecision, rationale: reviewRationale})
       })
@@ -136,9 +136,9 @@ export default function App() {
       }
       setReviewTarget(null)
       setReviewRationale('')
-      const reviews = await fetch(API + '/api/reports/' + selected.id + '/relationships').then(r => r.json())
+      const reviews = await apiFetch('/api/reports/' + selected.id + '/relationships').then(r => r.json())
       setRelationshipReviews(Array.isArray(reviews) ? reviews : [])
-      const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json())
+      const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json())
       setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Relationship review failed') }
   }
@@ -147,7 +147,7 @@ export default function App() {
     e.preventDefault()
     if (!selected) return
     try {
-      const res = await fetch(API + '/api/reports/' + selected.id + '/verify', {
+      const res = await apiFetch('/api/reports/' + selected.id + '/verify', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         body: JSON.stringify({evidence_kind: verificationKind, evidence_details: verificationDetails})
       })
@@ -165,10 +165,10 @@ export default function App() {
   async function createWorkOrder(e: FormEvent) {
     e.preventDefault(); if (!selected) return
     try {
-      const res = await fetch(API + '/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee:workAssignee.trim() || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
+      const res = await apiFetch('/api/reports/' + selected.id + '/work-orders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title:workTitle, description:workDescription, assignee:workAssignee.trim() || null, due_at:workDue ? new Date(workDue).toISOString() : null})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order could not be created.') }
-      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await fetch(API + '/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
-      const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
+      const created = await res.json(); setWorkOrders(current => [created, ...current]); const queue = await apiFetch('/api/work-orders').then(r => r.json()); setQueueOrders(Array.isArray(queue) ? queue : []); setWorkTitle(''); setWorkDescription(''); setWorkAssignee(''); setWorkDue('')
+      const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
   async function moveWorkOrder(order: WorkOrder, target?: string) {
@@ -176,10 +176,10 @@ export default function App() {
     const notes: Record<string,string> = {in_progress:'Work accepted or resumed by the assigned operator.',completed:'Work marked complete by the operator; report still requires verification.',blocked:'Work blocked; a reason must be added to the audit trail.',cancelled:'Work order cancelled by the operator.'}
     const note = notes[next]
     try {
-      const res = await fetch(API + '/api/work-orders/' + order.id + '/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:next,note})})
+      const res = await apiFetch('/api/work-orders/' + order.id + '/status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:next,note})})
       if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.detail || 'Work order status could not be changed.') }
       const updated = await res.json(); setWorkOrders(current => current.map(item => item.id === updated.id ? updated : item)); setQueueOrders(current => current.map(item => item.id === updated.id ? {...item,...updated} : item))
-      if (selected?.id === order.report_id) { const history = await fetch(API + '/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : []) }
+      if (selected?.id === order.report_id) { const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : []) }
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order update failed') }
   }
   return <div className="shell">
