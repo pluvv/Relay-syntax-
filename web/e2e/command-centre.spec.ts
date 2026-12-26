@@ -57,7 +57,7 @@ test('navigation keeps keyboard focus inside the pop-up and returns it on close'
   await trigger.click()
   const menu = page.getByRole('dialog', { name: /relay sections/i })
   const first = menu.getByRole('button', { name: /operations desk/i })
-  const last = menu.getByRole('button', { name: /notifications/i })
+  const last = menu.getByRole('button', { name: /^08 Notifications/i })
   await expect(first).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(last).toBeFocused()
