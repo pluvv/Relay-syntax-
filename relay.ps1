@@ -49,7 +49,14 @@ switch ($Command) {
         if ($LASTEXITCODE -ne 0) { throw "Web production build failed." }
         Write-Host "All local checks passed." -ForegroundColor Green
     }
-    "e2e" {\n        Set-Location $Web\n        npx playwright install chromium\n        if ($LASTEXITCODE -ne 0) { throw "Playwright browser installation failed." }\n        npm run test:e2e\n        if ($LASTEXITCODE -ne 0) { throw "Browser end-to-end tests failed." }\n    }\n    "seed" {
+    "e2e" {
+        Set-Location $Web
+        npx playwright install chromium
+        if ($LASTEXITCODE -ne 0) { throw "Playwright browser installation failed." }
+        npm run test:e2e
+        if ($LASTEXITCODE -ne 0) { throw "Browser end-to-end tests failed." }
+    }
+    "seed" {
         Require-Venv
         Set-Location $Backend
         $env:RELAY_DB_PATH = Join-Path $Backend "relay-dev.sqlite3"
@@ -67,6 +74,7 @@ switch ($Command) {
         Write-Host "  .\relay.ps1 web        Start the web client (separate terminal)"
         Write-Host "  .\relay.ps1 seed       Add synthetic demo reports to an empty DB"
         Write-Host "  .\relay.ps1 test       Run backend tests, benchmark, and web build"
+        Write-Host "  .\relay.ps1 e2e        Run browser end-to-end tests"
         Write-Host "  .\relay.ps1 benchmark  Run the synthetic relationship benchmark"
     }
 }
