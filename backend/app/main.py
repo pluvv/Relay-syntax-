@@ -125,6 +125,8 @@ def update_work_order(order_id: UUID, payload: WorkOrderUpdate):
     if order is None:
         raise HTTPException(status_code=404, detail="Work order not found")
     changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one work-order field must be supplied")
     if any(changes.get(field, "missing") is None for field in ("title", "description")):
         raise HTTPException(status_code=422, detail="Title and description cannot be cleared")
     return store.update_work_order(order, payload)
