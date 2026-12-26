@@ -84,3 +84,11 @@ test('voice output can be switched off and quick actions are interactive', async
   await page.getByRole('button', { name: /Show the map/i }).click()
   await expect(page.getByRole('heading', { name: /mapped locations/i })).toBeVisible()
 })
+
+
+test('free-form SENTINEL messages reach the conversational API and report missing configuration honestly', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('textbox').fill('What can you help me with?')
+  await page.getByRole('button', { name: 'Send command' }).click()
+  await expect(page.getByText(/conversational service is not configured/i)).toBeVisible()
+})
