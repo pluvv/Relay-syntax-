@@ -481,9 +481,9 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
     {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" aria-label="RELAY sections">
       <div className="eyebrow">NAVIGATION / 01—06</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
       <a href="/report"><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>03</span><b>SENTINEL</b><small>Investigation and relationship review</small></button>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations()}}><span>05</span><b>Work orders & evidence</b><small>Ownership, attachments and verification</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('sentinel')}}><span>03</span><b>SENTINEL</b><small>Investigation and relationship review</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('geography')}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('work-orders')}}><span>05</span><b>Work orders & evidence</b><small>Ownership, attachments and verification</small></button>
       <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
     </nav></>}
     <div className="command-body">
