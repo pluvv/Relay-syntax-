@@ -42,7 +42,7 @@ Decisions are stored independently and added to the source report's audit histor
 
 ## Current benchmark
 
-The repository includes 41 synthetic, author-labelled report pairs. The added cases deliberately include hard negatives: unrelated incidents sharing a building, category, or location label. The benchmark is a diagnostic check of the lexical candidate matcher at a fixed threshold; its labels have not been independently reviewed, and the corpus is not representative of a live campus. Treat every reported metric as a property of this small authored test set only.
+The repository includes 41 synthetic, author-labelled report pairs. The added cases deliberately include hard negatives: unrelated incidents sharing a building, category, or location label. The benchmark is a diagnostic check of the lexical candidate matcher at a fixed threshold; its labels have not been independently reviewed, and the corpus is not representative of a live campus. Treat every reported metric as a property of this small authored test set only. After reducing the weight of matching place/category metadata and requiring a minimum candidate score of 0.20, the fixed-threshold run reports precision 0.720, recall 0.900, specificity 0.667, and F1 0.800 (18 true positives, 7 false positives, 2 false negatives, 14 true negatives). The remaining errors are retained and printed by the benchmark; these figures are not an estimate of live-campus performance.
 
 ## Failure modes to test
 
