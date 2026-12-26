@@ -124,6 +124,18 @@ class VerificationSubmission(BaseModel):
     evidence_details: str = Field(min_length=20, max_length=2000)
 
 
+
+class EvidenceRecord(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    report_id: UUID
+    original_name: str
+    media_type: Literal["image/jpeg", "image/png", "application/pdf"]
+    size_bytes: int = Field(gt=0, le=8 * 1024 * 1024)
+    sha256: str = Field(min_length=64, max_length=64)
+    uploaded_by: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class AuditEvent(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     report_id: UUID
