@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import GeographicMap from './GeographicMap'
 import { Crosshair, ArrowDownRight, ArrowUpRight, ChevronRight, CircleDot, Filter, Plus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 
 type StaffNotification = {id:string;recipient_staff_id:string;actor:string;kind:string;title:string;body:string;report_id:string;work_order_id:string;created_at:string;read_at:string|null}
@@ -358,7 +359,8 @@ function OperationsDesk() {
 
       <section className="geo-register">
         <div className="geo-register-head"><div><div className="eyebrow">01D / GEOGRAPHIC REGISTER</div><h2>Mapped locations</h2><p>Only coordinates explicitly recorded by authorised staff appear here. Text labels are never geocoded by assumption.</p></div><span className="geo-total">{mappedLocations.length.toString().padStart(2,'0')} / MAPPED</span></div>
-        <div className="geo-register-list">{mappedLocations.length ? mappedLocations.map(point=><button key={point.report_id} className={'geo-register-item '+(selected?.id===point.report_id?'active':'')} onClick={()=>{const report=reports.find(item=>item.id===point.report_id);if(report)setSelected(report)}}><span className="geo-pin">◎</span><span><b>{point.title}</b><small>{point.location_label} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small></span><span className={'status status-'+point.status}>{label(point.status)}</span></button>) : <p className="muted">No coordinates recorded yet. Select a report and add a GPS reading or official geocoding reference.</p>}</div>
+        <GeographicMap points={mappedLocations} onSelectReport={(reportId)=>{const report=reports.find(item=>item.id===reportId);if(report)setSelected(report)}} />
+        <div className="geo-register-list">{mappedLocations.length ? mappedLocations.map(point=><button key={point.report_id} className={'geo-register-item '+(selected?.id===point.report_id?'active':'')} onClick={()=>{const report=reports.find(item=>item.id===point.report_id);if(report)setSelected(report)}}><span className="geo-pin">◎</span><span><b>{point.title}</b><small>{point.location_label} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small></span><span className={'status status-'+point.status}>{label(point.status)}</span></button>) : null}</div>
         <div className="geo-proximity"><div className="eyebrow">PROXIMITY LEADS / 100 METRE REVIEW RADIUS</div>{proximityPairs.length ? proximityPairs.map((pair,i)=><div className="geo-pair" key={pair.first.report_id+'-'+pair.second.report_id}><span>0{i+1}</span><div><b>{pair.first.location_label}</b><small>{pair.first.title} ↔ {pair.second.title}</small></div><strong>{pair.distance_m} m</strong></div>) : <p className="muted">No mapped reports currently fall within 100 metres of another mapped report.</p>}<small className="geo-disclaimer">Distance is a triage signal only. Nearby reports may be unrelated; human review is required.</small></div>
       </section>
 
