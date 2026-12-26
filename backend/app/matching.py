@@ -1,8 +1,9 @@
 """Deterministic candidate matching; suggestions are never facts or automatic merges."""
 import re
-from collections import Counter
 from dataclasses import dataclass
 from .domain import Report
+
+MIN_SUGGESTION_SCORE = 0.20
 
 STOP_WORDS = {"the", "and", "near", "with", "from", "this", "that", "there", "have", "has", "was", "were", "for", "not", "are", "into", "nearby"}
 
@@ -31,7 +32,7 @@ def suggest_related(source: Report, candidates: list[Report], limit: int = 5) ->
         jaccard = len(shared) / len(union) if union else 0.0
         same_place = source.location_label.strip().casefold() == candidate.location_label.strip().casefold()
         same_category = source.category.strip().casefold() == candidate.category.strip().casefold()
-        score = min(1.0, jaccard * 0.75 + (0.15 if same_place else 0) + (0.10 if same_category else 0))
+        score = min(1.0, jaccard * 0.85 + (0.05 if same_place else 0) + (0.05 if same_category else 0))
         reasons = []
         if shared:
             reasons.append("Shared terms: " + ", ".join(sorted(shared)))
@@ -39,6 +40,6 @@ def suggest_related(source: Report, candidates: list[Report], limit: int = 5) ->
             reasons.append("Same reported location")
         if same_category:
             reasons.append("Same category")
-        if score > 0:
+        if score >= MIN_SUGGESTION_SCORE:
             suggestions.append(MatchSuggestion(str(candidate.id), round(score, 3), tuple(reasons)))
     return sorted(suggestions, key=lambda item: (-item.score, item.report_id))[:limit]
