@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from uuid import UUID, uuid4
 from pydantic import BaseModel, Field
+from typing import Literal
 
 
 def utc_now() -> datetime:
@@ -53,6 +54,11 @@ class Report(BaseModel):
 class StatusChange(BaseModel):
     status: ReportStatus
     note: str = Field(min_length=3, max_length=500)
+
+
+class VerificationSubmission(BaseModel):
+    evidence_kind: Literal["on_site_inspection", "photo_reference", "document_reference", "reporter_follow_up"]
+    evidence_details: str = Field(min_length=20, max_length=2000)
 
 
 class AuditEvent(BaseModel):
