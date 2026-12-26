@@ -26,3 +26,18 @@ test('development admin can download the minimal case register from the live API
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('relay-case-register.csv')
 })
+
+
+test('geographic register plots multiple recorded locations', async ({ page }) => {
+  await page.route('**/api/locations', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([
+      { report_id: 'map-case-01', title: 'Synthetic water ingress', location_label: 'Test site · North', status: 'under_review', latitude: 12.3456, longitude: 45.6789, accuracy_m: 8, method: 'manual_gps', source_note: 'Synthetic browser fixture.', updated_at: new Date().toISOString() },
+      { report_id: 'map-case-02', title: 'Synthetic lighting fault', location_label: 'Test site · South', status: 'in_progress', latitude: 12.3460, longitude: 45.6792, accuracy_m: 8, method: 'manual_gps', source_note: 'Synthetic browser fixture.', updated_at: new Date().toISOString() },
+    ]),
+  }))
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: /map of reports with recorded coordinates/i })).toBeVisible()
+  await expect(page.getByText('2 RECORDED LOCATIONS')).toBeVisible()
+})
