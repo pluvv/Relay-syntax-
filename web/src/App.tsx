@@ -37,6 +37,7 @@ function OperationsDesk() {
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [staffWorkload, setStaffWorkload] = useState<StaffMember[]>([])
   const [unassignedWork, setUnassignedWork] = useState(0)
+  const [legacyLabelledWork, setLegacyLabelledWork] = useState(0)
   const [notifications, setNotifications] = useState<StaffNotification[]>([])
   const [geoLatitude, setGeoLatitude] = useState('')
   const [geoLongitude, setGeoLongitude] = useState('')
@@ -82,11 +83,12 @@ function OperationsDesk() {
       setStaffMembers(Array.isArray(directory)?directory:[])
       setStaffWorkload(Array.isArray(workload?.staff)?workload.staff:[])
       setUnassignedWork(Number(workload?.unassigned_active_work_orders ?? 0))
+      setLegacyLabelledWork(Number(workload?.legacy_labelled_active_work_orders ?? 0))
       setNotifications(Array.isArray(inbox?.items)?inbox.items:[])
       const queue = await apiFetch('/api/work-orders').then(r => r.ok ? r.json() : [])
       setQueueOrders(Array.isArray(queue) ? queue : [])
     } catch (err) {
-      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setStaffMembers([]); setStaffWorkload([]); setUnassignedWork(0); setNotifications([]); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
+      setReports(demo); setQueueOrders([]); setMappedLocations([]); setProximityPairs([]); setStaffRole(''); setStaffMembers([]); setStaffWorkload([]); setUnassignedWork(0); setLegacyLabelledWork(0); setNotifications([]); setOnline(false); setError((err instanceof Error ? err.message : 'API unavailable') + ' · Showing illustrative sample records')
     } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -321,7 +323,7 @@ function OperationsDesk() {
       </section>
 
       <section className="coordination-board">
-        <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="workload-summary"><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.active_work_orders||0),0)}</b><small>ACTIVE ASSIGNMENTS</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.blocked_work_orders||0),0)}</b><small>BLOCKED</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.overdue_work_orders||0),0)}</b><small>OVERDUE</small></div><div><b>{unassignedWork}</b><small>UNASSIGNED</small></div></div>
+        <div className="coordination-head"><div><div className="eyebrow">01C / COORDINATION REGISTER</div><h2>Work across the network</h2><p>Every assigned action, across every open case.</p></div><div className="workload-summary"><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.active_work_orders||0),0)}</b><small>ACTIVE ASSIGNMENTS</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.blocked_work_orders||0),0)}</b><small>BLOCKED</small></div><div><b>{staffWorkload.reduce((sum,item)=>sum+(item.overdue_work_orders||0),0)}</b><small>OVERDUE</small></div><div><b>{unassignedWork}</b><small>UNASSIGNED</small></div><div><b>{legacyLabelledWork}</b><small>LEGACY LABELS</small></div></div>
         <div className="workload-people">{staffWorkload.filter(item=>item.assignable).map(item=><div key={item.staff_id}><b>{item.actor}</b><small>{item.active_work_orders||0} active · {item.blocked_work_orders||0} blocked · {item.overdue_work_orders||0} overdue</small></div>)}</div>
         <div className="coordination-tools"><input aria-label="Search work orders" value={queueSearch} onChange={e=>setQueueSearch(e.target.value)} placeholder="Find task or owner"/><select aria-label="Filter work orders" value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="all">All work</option></select></div></div>
         {online ? <div className="coordination-list">{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).map(order=><div className="coordination-row" key={order.id}><div className="coordination-main"><b>{order.title}</b><small>{order.report_title} · {order.location_label}</small><small>OWNER / {order.assignee || "UNASSIGNED"} · DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</small></div><span className={"status work-status-"+order.status}>{label(order.status)}</span><button type="button" className="text-control" onClick={()=>{const parent=reports.find(r=>r.id===order.report_id);if(parent)setSelected(parent)}}>OPEN CASE ↗</button>{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action" onClick={()=>moveWorkOrder(order)}>{order.status==="open"?"Start":order.status==="blocked"?"Resume":"Complete"}</button>}</div>)}{queueOrders.filter(order => (queueFilter==="all" || (queueFilter==="overdue" ? !!order.due_at && new Date(order.due_at).getTime()<Date.now() && !["completed","cancelled"].includes(order.status) : order.status===queueFilter)) && (order.title+" "+(order.assignee||"")+" "+(order.report_title||"")+" "+(order.location_label||"")).toLowerCase().includes(queueSearch.toLowerCase())).length===0 && <p className="muted coordination-empty">No work orders in this view.</p>}</div> : <p className="muted">Connect the API to load the live coordination register. Sample cases are not treated as real assignments.</p>}
