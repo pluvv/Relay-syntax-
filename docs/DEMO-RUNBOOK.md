@@ -38,10 +38,11 @@ Open http://localhost:5173. The local development API uses a documented demo adm
 2. Select the two north-block reports. Review the related-report suggestions and SENTINEL signals; explain that these are leads, not proof of a shared cause.
 3. Inspect the two seeded work orders in the coordination queue. Start one, block it, resume it, and complete it. Explain that completing a work order does not verify the parent report.
 4. Create a new synthetic report from the public intake page at /report. Return to the operations desk and refresh to see the new record.
-5. Move a report through review, acceptance and in-progress stages until it awaits verification.
-6. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Download requires a staff token or the local demo identity.
-7. For photo-reference verification, select an attached image. For document-reference verification, select an attached PDF. Enter the written findings and submit verification. Inspect the audit history to see the actor, file name and SHA-256 digest reference.
-8. Try the same verification without selecting the required matching attachment; the API should reject it.
+5. Select a report and, as the demo coordinator, record a GPS coordinate with a source note and optional accuracy. The geographic register should then show it; open the case map and confirm the pin. Do not use guessed coordinates in the demo.
+6. Move a report through review, acceptance and in-progress stages until it awaits verification.
+7. Attach a synthetic JPEG, PNG or PDF (maximum 8 MB) in the case evidence register. The file is stored outside the public web root. Download requires a staff token or the local demo identity.
+8. For photo-reference verification, select an attached image. For document-reference verification, select an attached PDF. Enter the written findings and submit verification. Inspect the audit history to see the actor, file name and SHA-256 digest reference.
+9. Try the same verification without selecting the required matching attachment; the API should reject it.
 
 ## 5. Verify locally
 
