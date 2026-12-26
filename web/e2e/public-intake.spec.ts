@@ -76,6 +76,7 @@ test('coordinator creates a work order assigned to a configured operator', async
     if (path === '/api/locations/proximity') return json({ pairs: [] })
     if (path === '/api/work-orders') return json(orders.map(order => ({ ...order, report_title: report.title, location_label: report.location_label })))
     if (path === '/api/notifications') return json({ items: [], unread_count: 0 })
+    if (path === '/api/operations/attention') return json({ stale_active_reports: 1, overdue_active_work_orders: 1, stale_reports: [{ report_id: report.id, title: report.title, status: 'under_review', hours_since_update: 80 }], overdue_work_orders: [{ work_order_id: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', report_id: report.id, title: 'Replace damaged valve', report_title: report.title, location_label: report.location_label, hours_overdue: 4 }], notice: 'Attention signals are not contractual SLA breaches.' })
     if (path === '/api/reports/' + report.id + '/related') return json({ suggestions: [] })
     if (path === '/api/reports/' + report.id + '/investigation') return json({ summary: 'No additional leads.', leads: [], notice: 'Human review required.' })
     if (path === '/api/reports/' + report.id + '/relationships') return json([])
@@ -105,6 +106,9 @@ test('coordinator creates a work order assigned to a configured operator', async
   })
 
   await page.goto('/')
+  await expect(page.getByText('CASES WITHOUT RECENT UPDATE')).toBeVisible()
+  await expect(page.getByText('OVERDUE ACTIVE ACTIONS')).toBeVisible()
+  await expect(page.getByText('Replace damaged valve')).toBeVisible()
   await page.getByText(report.title).first().click()
   await page.getByLabel('WORK ITEM').fill('Inspect the north stairwell')
   await page.getByLabel('INSTRUCTIONS').fill('Inspect the landing and record the repair findings.')
