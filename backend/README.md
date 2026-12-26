@@ -64,7 +64,7 @@ This prototype does not yet have a user directory, password login, token expiry,
 - `GET /api/reports/{report_id}/relationships` returns review decisions involving that report.
 - `POST /api/reports/{report_id}/verify` records a verification evidence description and advances work awaiting verification to verified. The generic status endpoint cannot bypass this gate.
 
-These endpoints currently use a demo operator identity. The verification endpoint stores an evidence description, not an uploaded or independently authenticated artefact. Human relationship review is auditable but not role-protected yet. Do not expose the prototype publicly.
+In development without configured staff tokens, endpoints use a demo administrator identity. In production mode with staff tokens configured, the API enforces role checks and records the configured actor. Verification still stores an evidence description, not an uploaded or independently validated artefact. Do not expose the prototype publicly without the remaining deployment controls.
 
 
 ## Work-order coordination
@@ -78,4 +78,4 @@ These endpoints currently use a demo operator identity. The verification endpoin
 
 Work-order events are written to the parent report's audit history. Allowed progression is open → in progress → completed, with an in-progress task also able to become blocked and later resume. Terminal completed/cancelled tasks cannot be silently reopened. Completing an action does not verify its parent report.
 
-Assignees are currently free-text labels, not authenticated users. The API uses a demo operator identity and must not be exposed publicly.
+Assignees are currently free-text labels, not authenticated staff accounts. In production mode, API actions are protected by configured staff roles; in development mode without tokens, the demo administrator is enabled. Public intake still needs rate limiting and abuse controls.
