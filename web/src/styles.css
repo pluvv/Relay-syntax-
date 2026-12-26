@@ -210,3 +210,15 @@
 .skip-link{position:fixed;top:10px;left:10px;z-index:1000;transform:translateY(-180%);padding:10px 14px;background:#252722;color:#fff;font-size:12px;letter-spacing:.04em;text-decoration:none;transition:transform .15s ease}
 .skip-link:focus{transform:translateY(0);outline:3px solid #a6a889;outline-offset:3px}
 :focus-visible{outline:2px solid #777b5d;outline-offset:3px}
+
+
+/* Multi-case geographic overview */
+.relay-map{position:relative;margin-top:15px;border:1px solid #d4d3c9;background:#e8e7df}
+.relay-map-canvas{width:100%;height:340px;background:#e8e7df;z-index:1}
+.relay-map-note{display:flex;justify-content:space-between;gap:12px;padding:8px 11px;border-top:1px solid #d4d3c9;color:#85867b;font:8px 'DM Mono';letter-spacing:.3px}
+.relay-map-empty{display:flex;align-items:center;justify-content:center;min-height:170px;margin-top:15px;padding:24px;border:1px dashed #c9c8bd;color:#85867b;font:10px/1.6 'DM Sans';text-align:center}
+.relay-map .leaflet-container{font:11px 'DM Sans'}
+.relay-map .leaflet-popup-content-wrapper,.relay-map .leaflet-popup-tip{background:#f5f4ed;color:#34372f;border-radius:2px}
+.relay-map .leaflet-popup-content{font:11px/1.5 'DM Sans'}
+.relay-map .leaflet-control-attribution{font:8px 'DM Mono'}
+@media(max-width:760px){.relay-map-canvas{height:270px}.relay-map-note{flex-direction:column;gap:4px}}
