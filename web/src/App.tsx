@@ -477,15 +477,16 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
   const [lastCommand, setLastCommand] = useState('')
   useEffect(() => { if (!menuOpen) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [menuOpen])
   return <main className="command-centre">
-    <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> CORE SYSTEM / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
+    <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> LOCAL INTERFACE / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
     {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" role="dialog" aria-modal="true" aria-label="RELAY sections">
-      <div className="eyebrow">NAVIGATION / 01—07</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
+      <div className="eyebrow">NAVIGATION / 01—08</div><button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>01</span><b>Operations desk</b><small>Cases, workflows and coordination</small></button>
       <a href="/report"><span>02</span><b>Public intake</b><small>Submit a new field observation ↗</small></a>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>03</span><b>SENTINEL</b><small>Investigation and relationship review</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>03</span><b>SENTINEL</b><small>Select a case to inspect investigation leads</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('geography')}}><span>04</span><b>Geographic intelligence</b><small>Recorded locations and proximity</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>05</span><b>Work orders</b><small>Ownership, assignments and due actions</small></button>
       <button onClick={()=>{setMenuOpen(false);onOpenOperations('coordination')}}><span>06</span><b>Staff & hand-offs</b><small>Team directory, workload and notifications</small></button>
-      <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>07</span><b>Evidence & verification</b><small>Case records, attachments and sign-off</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('cases')}}><span>07</span><b>Evidence & verification</b><small>Open a case to inspect its evidence record</small></button>
+      <button onClick={()=>{setMenuOpen(false);onOpenOperations('notifications')}}><span>08</span><b>Notifications</b><small>Staff inbox and operational hand-offs</small></button>
       <div className="command-menu-foot">TOOLS OPEN INSIDE THE OPERATIONS DESK</div>
     </nav></>}
     <div className="command-body">
@@ -496,14 +497,14 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
         if (!text || mode !== 'standby') return
         setLastCommand(text); setCommand(''); setMode('listening'); setReply('Receiving your request…')
         const lower = text.toLowerCase()
-        const destination = /sentinel|investigat|related report/.test(lower) ? 'cases'
+        const destination = /public intake|submit report|new report/.test(lower) ? 'report'\n          : /notification|inbox|hand.?off/.test(lower) ? 'notifications'\n          : /sentinel|investigat|related report/.test(lower) ? 'cases'
           : /map|geograph|location|nearby/.test(lower) ? 'geography'
           : /work.?order|assignment|coordination|staff/.test(lower) ? 'coordination'
           : /evidence|verification|verify/.test(lower) ? 'cases'
           : /case|report|intake|desk|queue/.test(lower) ? 'cases' : ''
         window.setTimeout(() => {
           setMode('analysing')
-          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, geographic intelligence, work orders and coordination, or public intake. Choose a case in the operations desk to inspect its SENTINEL brief and evidence. Live conversational AI and voice are not connected yet.')
+          setReply(destination ? 'Request understood. Preparing the relevant workspace…' : 'I can route you to cases, SENTINEL, maps, work orders, staff notifications, evidence, or public intake. Choose a case to inspect its investigation and evidence. Live conversational AI and voice are not connected yet.')
           window.setTimeout(() => {
             setMode('responding')
             if (destination) {
