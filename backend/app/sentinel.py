@@ -4,7 +4,6 @@ This first version deliberately uses deterministic signals. It is a transparent
 baseline that can be benchmarked before any model-assisted reasoning is added.
 """
 from dataclasses import asdict, dataclass
-from datetime import timedelta
 from .domain import Report
 from .matching import tokens
 
@@ -31,6 +30,9 @@ def investigate(source: Report, reports: list[Report], limit: int = 5) -> dict:
         same_category = source.category.strip().casefold() == candidate.category.strip().casefold()
         age_gap = abs((source.created_at - candidate.created_at).total_seconds())
         near_in_time = age_gap <= 7 * 24 * 60 * 60
+        # Time proximity is supporting context only; it must not create a lead by itself.
+        if not (same_location or same_category or shared_terms):
+            continue
         evidence: list[str] = []
         score = 0.0
         if same_location:
