@@ -265,3 +265,24 @@ def test_staff_ids_must_be_unique_in_configuration(monkeypatch):
     }))
     response = client.get("/api/staff")
     assert response.status_code == 503
+
+
+def test_workload_separates_legacy_owner_labels_from_unassigned_work(monkeypatch):
+    import json
+    token = "relay-legacy-workload-token-more-than-24-characters"
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        token: {"staff_id": "ops-legacy-test", "actor": "Legacy Test Operator", "role": "operator"}
+    }))
+    headers = {"Authorization": f"Bearer {token}"}
+    before = client.get("/api/staff/workload", headers=headers).json()
+    report = make_report()
+    response = client.post(f"/api/reports/{report['id']}/work-orders", headers=headers, json={
+        "title": "Inspect legacy assigned equipment",
+        "description": "Inspect this equipment and record the condition for the site team.",
+        "assignee": "Facilities contractor"
+    })
+    assert response.status_code == 201
+    after = client.get("/api/staff/workload", headers=headers).json()
+    assert after["legacy_labelled_active_work_orders"] == before["legacy_labelled_active_work_orders"] + 1
+    assert after["unassigned_active_work_orders"] == before["unassigned_active_work_orders"]
