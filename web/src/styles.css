@@ -268,3 +268,8 @@
 .presence-responding .orbit-three{border-color:#d6df8d99;animation-duration:12s}
 @media(max-width:850px){.command-console{max-width:650px}}
 @media(max-width:560px){.command-console>label{font-size:7px}.command-console>label span{font-size:6px}.command-console-row input{font-size:10px;padding:11px 9px}}
+
+/* Paired energy markers give the core a living, two-tone orbital identity. */
+.ring-a:before,.ring-b:after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%)}
+.ring-a:before{margin-top:-50%;background:#a8f1ec;box-shadow:0 0 7px 3px #8dd9dc99,0 0 22px #8dd9dc}
+.ring-b:after{margin-left:50%;background:#f2d486;box-shadow:0 0 7px 3px #e5bd6a99,0 0 22px #e5bd6a}
