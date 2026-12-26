@@ -10,6 +10,7 @@ type Report = {
   location_label: string; latitude?: number | null; longitude?: number | null; location_accuracy_m?: number | null; location_method?: string | null; location_source_note?: string | null; status: string; created_at: string;
 }
 type MappedLocation = {report_id:string;title:string;location_label:string;status:string;latitude:number;longitude:number;accuracy_m:number|null;method:string;source_note:string;updated_at:string}
+type AssignmentSuggestion = {staff_id:string;actor:string;role:string;active_work_orders:number;blocked_work_orders:number;overdue_work_orders:number;reason:string}
 type OperationsAttention = {generated_at:string;stale_active_reports:number;overdue_active_work_orders:number;stale_reports:Array<{report_id:string;title:string;status:string;hours_since_update:number}>;overdue_work_orders:Array<{work_order_id:string;report_id:string;title:string;report_title:string;location_label:string;hours_overdue:number}>;notice:string}
 const API = import.meta.env.VITE_RELAY_API ?? 'http://127.0.0.1:8000'
 function apiFetch(path: string, init: RequestInit = {}) {
@@ -71,6 +72,8 @@ function OperationsDesk() {
   const [workDescription, setWorkDescription] = useState('')
   const [workAssigneeId, setWorkAssigneeId] = useState('')
   const [workDue, setWorkDue] = useState('')
+  const [assignmentSuggestions, setAssignmentSuggestions] = useState<Record<string, AssignmentSuggestion[]>>({})
+  const [loadingSuggestions, setLoadingSuggestions] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -271,6 +274,17 @@ function OperationsDesk() {
       const history = await apiFetch('/api/reports/' + selected.id + '/audit').then(r => r.json()); setAudit(Array.isArray(history) ? history : [])
     } catch (err) { setError(err instanceof Error ? err.message : 'Work order creation failed') }
   }
+  async function suggestAssignment(order: WorkOrder) {
+    setLoadingSuggestions(order.id)
+    try {
+      const response = await apiFetch('/api/work-orders/' + order.id + '/assignment-suggestions')
+      if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || 'Assignment suggestions are unavailable.') }
+      const data = await response.json()
+      setAssignmentSuggestions(current => ({...current, [order.id]: Array.isArray(data.suggestions) ? data.suggestions : []}))
+    } catch (err) { setError(err instanceof Error ? err.message : 'Assignment suggestions failed') }
+    finally { setLoadingSuggestions(null) }
+  }
+
   async function moveWorkOrder(order: WorkOrder, target?: string) {
     const next = target ?? (order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : order.status === 'blocked' ? 'in_progress' : null); if (!next) return
     const notes: Record<string,string> = {in_progress:'Work accepted or resumed by the assigned operator.',completed:'Work marked complete by the operator; report still requires verification.',blocked:'Work blocked; a reason must be added to the audit trail.',cancelled:'Work order cancelled by the operator.'}
@@ -358,7 +372,7 @@ function OperationsDesk() {
               {selected.id.startsWith("demo-") ? <p className="muted">Connect the API to create and track accountable work.</p> : <>
                 {workOrders.length ? workOrders.map(order => <div className="work-order" key={order.id}>
                   <div className="work-order-top"><b>{order.title}</b><span className={"status work-status-"+order.status}>{label(order.status)}</span></div>
-                  <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>{['operator','coordinator','admin'].includes(staffRole) && <label className="reassign-control">REASSIGN TO<select aria-label={'Reassign '+order.title} value={order.assignee_id || ''} onChange={e=>reassignWorkOrder(order,e.target.value)}><option value="">Unassigned</option>{staffMembers.filter(member=>member.assignable).map(member=><option key={member.staff_id} value={member.staff_id}>{member.actor}</option>)}</select></label>}
+                  <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>{['operator','coordinator','admin'].includes(staffRole) && <label className="reassign-control">REASSIGN TO<select aria-label={'Reassign '+order.title} value={order.assignee_id || ''} onChange={e=>reassignWorkOrder(order,e.target.value)}><option value="">Unassigned</option>{staffMembers.filter(member=>member.assignable).map(member=><option key={member.staff_id} value={member.staff_id}>{member.actor}</option>)}</select></label>}{['coordinator','admin'].includes(staffRole) && ['open','in_progress','blocked'].includes(order.status) && <div className="assignment-assist"><button type="button" className="text-control" disabled={loadingSuggestions===order.id} onClick={()=>suggestAssignment(order)}>{loadingSuggestions===order.id?'ASSESSING WORKLOAD…':'SUGGEST AN OWNER ↗'}</button>{assignmentSuggestions[order.id] && <div className="assignment-suggestions"><small>WORKLOAD SIGNALS / COORDINATOR DECISION REQUIRED</small>{assignmentSuggestions[order.id].length ? assignmentSuggestions[order.id].map(item=><div className="assignment-suggestion" key={item.staff_id}><span><b>{item.actor}</b><small>{item.active_work_orders} active · {item.blocked_work_orders} blocked · {item.overdue_work_orders} overdue</small></span><button type="button" className="text-control" onClick={()=>reassignWorkOrder(order,item.staff_id)}>ASSIGN</button></div>) : <p className="muted">No eligible staff suggestions are available.</p>}<p className="muted">Workload is not a measure of skill or availability. Confirm suitability before assigning.</p></div>}</div>}
                   {["open","in_progress"].includes(order.status) && <button type="button" className="work-action" onClick={() => moveWorkOrder(order)}>{order.status === "open" ? "Accept and start →" : "Mark work complete →"}</button>}{order.status === "in_progress" && <button type="button" className="work-action" onClick={() => moveWorkOrder(order,"blocked")}>Mark blocked</button>}{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action muted-action" onClick={() => moveWorkOrder(order,"cancelled")}>Cancel</button>}
                 </div>) : <p className="muted">No work orders have been raised against this report.</p>}
                 {!["verified","rejected"].includes(selected.status) && <form className="work-order-form" onSubmit={createWorkOrder}>
