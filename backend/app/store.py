@@ -75,9 +75,9 @@ class Store:
             ).fetchall()
         return [RelationshipReview.model_validate_json(row["payload"]) for row in rows]
 
-    def create_work_order(self, report_id: UUID, data: WorkOrderCreate) -> WorkOrder:
+    def create_work_order(self, report_id: UUID, data: WorkOrderCreate, actor: str = "demo-operator") -> WorkOrder:
         order = WorkOrder(report_id=report_id, **data.model_dump())
-        event = AuditEvent(report_id=report_id, event_type="work_order.created", actor="demo-operator",
+        event = AuditEvent(report_id=report_id, event_type="work_order.created", actor=actor,
                            detail=f"Created work order {order.id}: {order.title}")
         with self._connect() as db:
             db.execute("INSERT INTO work_orders VALUES (?, ?, ?)",
