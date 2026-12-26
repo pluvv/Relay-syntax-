@@ -515,7 +515,7 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
     window.speechSynthesis.speak(utterance)
   }
   const sendConversation = async (text: string) => {
-    const next = [...conversation, {role: 'user' as const, content: text}].slice(-20)
+    const next: Array<{role:'user'|'assistant';content:string}> = [...conversation, {role: 'user', content: text}].slice(-20)
     setConversation(next)
     setMode('analysing')
     setReply('Connecting to SENTINEL intelligence…')
@@ -530,14 +530,16 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
       if (!response.ok) throw new Error(data.detail || 'SENTINEL could not complete that request.')
       const answer = String(data.reply || '').trim()
       if (!answer) throw new Error('SENTINEL returned an empty response. Please try again.')
-      setConversation([...next, {role: 'assistant', content: answer}].slice(-20))
+      const updated: typeof next = [...next, {role: 'assistant', content: answer}].slice(-20)
+      setConversation(updated)
       setReply(answer)
       setMode('responding')
       speak(answer)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'SENTINEL is temporarily unavailable.'
       setReply(message)
-      setConversation([...next, {role: 'assistant', content: message}].slice(-20))
+      const updated: typeof next = [...next, {role: 'assistant', content: message}].slice(-20)
+      setConversation(updated)
       setMode('responding')
     } finally {
       timersRef.current.push(window.setTimeout(() => setMode('standby'), 5000))
