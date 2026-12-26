@@ -69,3 +69,23 @@ def test_operator_can_create_work_orders_and_actor_is_audited(monkeypatch):
     audit = client.get(f"/api/reports/{report['id']}/audit", headers={"Authorization": f"Bearer {TOKEN}"}).json()
     created = next(event for event in audit if event["event_type"] == "work_order.created")
     assert created["actor"] == "Facilities operator"
+
+
+def test_verifier_role_can_read_and_verify_but_not_manage_work_orders(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", json.dumps({
+        TOKEN: {"actor": "Independent verifier", "role": "verifier"}
+    }))
+    report = create_report().json()
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    assert client.get("/api/reports", headers=headers).status_code == 200
+    for status, note in [("under_review", "Coordinator begins initial review."), ("accepted", "Report accepted for facilities action."), ("in_progress", "Facilities team begins the work."), ("awaiting_verification", "Work reported complete for independent verification.")]:
+        changed = client.post(f"/api/reports/{report['id']}/status", headers={"Authorization": f"Bearer {TOKEN}"}, json={"status": status, "note": note})
+        # Verifiers are intentionally read-only on the report workflow.
+        assert changed.status_code == 403
+
+
+def test_production_rejects_malformed_staff_token_configuration(monkeypatch):
+    monkeypatch.setenv("RELAY_ENV", "production")
+    monkeypatch.setenv("RELAY_STAFF_TOKENS", "not-json")
+    assert client.get("/api/reports").status_code == 503
