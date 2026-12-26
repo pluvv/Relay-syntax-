@@ -56,7 +56,7 @@ def backup_evidence(database: str | Path, evidence_dir: str | Path, output: str 
             archive.writestr(MANIFEST, json.dumps(manifest, sort_keys=True, indent=2))
             for record in records:
                 name = record["storage_name"]
-                if not re.fullmatch(r"[0-9a-fA-F-]{36}\\.(jpg|png|pdf)", name):
+                if not re.fullmatch(r"[0-9a-fA-F-]{36}\.(jpg|png|pdf)", name):
                     raise ValueError(f"Unsafe evidence storage name in database: {name}")
                 original_path = root / name
                 if original_path.is_symlink():
@@ -103,7 +103,7 @@ def restore_evidence(archive_path: str | Path, destination: str | Path) -> Path:
             expected = {MANIFEST}
             for record in manifest["files"]:
                 name = record["storage_name"]
-                if not re.fullmatch(r"[0-9a-fA-F-]{36}\\.(jpg|png|pdf)", name):
+                if not re.fullmatch(r"[0-9a-fA-F-]{36}\.(jpg|png|pdf)", name):
                     raise ValueError("Manifest contains an unsafe evidence filename")
                 entry = f"files/{name}"
                 expected.add(entry)
