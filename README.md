@@ -96,6 +96,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). The UI uses
 - [Architecture](docs/ARCHITECTURE.md)
 - [Product brief](docs/PRODUCT.md)
 - [Security baseline](docs/SECURITY.md)
+- [Deployment readiness checklist](docs/DEPLOYMENT-CHECKLIST.md)
 - [Local demo and verification runbook](docs/DEMO-RUNBOOK.md)
 - [SENTINEL investigation protocol](docs/SENTINEL.md)
 - [Roadmap](docs/ROADMAP.md)
