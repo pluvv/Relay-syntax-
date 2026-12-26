@@ -33,6 +33,23 @@ ALLOWED_TRANSITIONS = {
 }
 
 
+class WorkOrderStatus(StrEnum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    BLOCKED = "blocked"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+WORK_ORDER_TRANSITIONS = {
+    WorkOrderStatus.OPEN: {WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CANCELLED},
+    WorkOrderStatus.IN_PROGRESS: {WorkOrderStatus.BLOCKED, WorkOrderStatus.COMPLETED, WorkOrderStatus.CANCELLED},
+    WorkOrderStatus.BLOCKED: {WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CANCELLED},
+    WorkOrderStatus.COMPLETED: set(),
+    WorkOrderStatus.CANCELLED: set(),
+}
+
+
 class ReportCreate(BaseModel):
     title: str = Field(min_length=5, max_length=120)
     description: str = Field(min_length=10, max_length=4000)
@@ -71,6 +88,37 @@ class RelationshipReview(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class WorkOrderCreate(BaseModel):
+    title: str = Field(min_length=5, max_length=140)
+    description: str = Field(min_length=10, max_length=3000)
+    assignee: str | None = Field(default=None, min_length=2, max_length=120)
+    due_at: datetime | None = None
+
+
+class WorkOrderUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=5, max_length=140)
+    description: str | None = Field(default=None, min_length=10, max_length=3000)
+    assignee: str | None = Field(default=None, min_length=2, max_length=120)
+    due_at: datetime | None = None
+
+
+class WorkOrderStatusChange(BaseModel):
+    status: WorkOrderStatus
+    note: str = Field(min_length=3, max_length=500)
+
+
+class WorkOrder(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    report_id: UUID
+    title: str
+    description: str
+    assignee: str | None = None
+    due_at: datetime | None = None
+    status: WorkOrderStatus = WorkOrderStatus.OPEN
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
 class VerificationSubmission(BaseModel):
     evidence_kind: Literal["on_site_inspection", "photo_reference", "document_reference", "reporter_follow_up"]
     evidence_details: str = Field(min_length=20, max_length=2000)
@@ -88,3 +136,8 @@ class AuditEvent(BaseModel):
 def validate_transition(current: ReportStatus, target: ReportStatus) -> None:
     if target not in ALLOWED_TRANSITIONS[current]:
         raise ValueError(f"Transition not allowed: {current.value} -> {target.value}")
+
+
+def validate_work_order_transition(current: WorkOrderStatus, target: WorkOrderStatus) -> None:
+    if target not in WORK_ORDER_TRANSITIONS[current]:
+        raise ValueError(f"Work order transition not allowed: {current.value} -> {target.value}")
