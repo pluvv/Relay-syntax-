@@ -34,7 +34,8 @@ RELAY is being built as a human-led operations system. The interface should make
 - [x] Filter queue by lifecycle state, owner text and overdue status
 - [x] Show parent case and reported location alongside each work order
 - [ ] Time-range filtering and workload ownership
-- [ ] Accessible public reporting flow
+- [x] Separate public report-intake page, independent of staff authentication
+- [ ] Accessibility audit and end-to-end tests for public reporting flow
 - [ ] Repeatable seeded campus scenario and guided demo
 - [ ] End-to-end browser tests and accessibility checks
 
