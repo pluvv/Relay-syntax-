@@ -97,6 +97,7 @@ class WorkOrderCreate(BaseModel):
     title: str = Field(min_length=5, max_length=140)
     description: str = Field(min_length=10, max_length=3000)
     assignee: str | None = Field(default=None, min_length=2, max_length=120)
+    assignee_id: str | None = Field(default=None, min_length=2, max_length=64)
     due_at: datetime | None = None
 
 
@@ -104,6 +105,7 @@ class WorkOrderUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=5, max_length=140)
     description: str | None = Field(default=None, min_length=10, max_length=3000)
     assignee: str | None = Field(default=None, min_length=2, max_length=120)
+    assignee_id: str | None = Field(default=None, min_length=2, max_length=64)
     due_at: datetime | None = None
 
 
@@ -118,6 +120,7 @@ class WorkOrder(BaseModel):
     title: str
     description: str
     assignee: str | None = None
+    assignee_id: str | None = None
     due_at: datetime | None = None
     status: WorkOrderStatus = WorkOrderStatus.OPEN
     created_at: datetime = Field(default_factory=utc_now)
