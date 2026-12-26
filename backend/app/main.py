@@ -5,7 +5,7 @@ import hmac
 import os
 import re
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -68,6 +68,65 @@ def staff_workload(staff: dict = Depends(require_roles("viewer", "operator", "co
             "legacy_labelled_active_work_orders": len(legacy_labelled),
             "notice": "Workload counts are descriptive, not an automatic performance or capacity judgement. Legacy free-text owner labels are not authenticated assignments."}
 
+
+
+@app.get("/api/operations/attention")
+def operations_attention(stale_after_hours: int = 72,
+                         staff: dict = Depends(require_roles("viewer", "operator", "coordinator", "verifier"))):
+    """Return transparent queue-pressure signals for staff review, not automated SLA judgements."""
+    if stale_after_hours < 1 or stale_after_hours > 720:
+        raise HTTPException(status_code=422, detail="stale_after_hours must be between 1 and 720")
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=stale_after_hours)
+    active_report_statuses = {
+        ReportStatus.RECEIVED, ReportStatus.UNDER_REVIEW, ReportStatus.ACCEPTED,
+        ReportStatus.IN_PROGRESS, ReportStatus.AWAITING_VERIFICATION, ReportStatus.REOPENED,
+    }
+    reports = store.list_reports()
+    stale_reports = []
+    for report in reports:
+        if report.status not in active_report_statuses:
+            continue
+        updated = report.updated_at if report.updated_at.tzinfo else report.updated_at.replace(tzinfo=timezone.utc)
+        if updated < cutoff:
+            stale_reports.append({
+                "report_id": str(report.id), "title": report.title,
+                "location_label": report.location_label, "status": report.status.value,
+                "last_updated_at": updated.isoformat(),
+                "hours_since_update": round((now - updated).total_seconds() / 3600, 1),
+            })
+    stale_reports.sort(key=lambda item: item["hours_since_update"], reverse=True)
+    report_lookup = {str(report.id): report for report in reports}
+    active_work_statuses = {WorkOrderStatus.OPEN, WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.BLOCKED}
+    overdue_work_orders = []
+    for order in store.list_work_orders():
+        if order.status not in active_work_statuses or order.due_at is None:
+            continue
+        due = order.due_at if order.due_at.tzinfo else order.due_at.replace(tzinfo=timezone.utc)
+        if due < now and str(order.report_id) in report_lookup:
+            parent = report_lookup[str(order.report_id)]
+            overdue_work_orders.append({
+                "work_order_id": str(order.id), "report_id": str(order.report_id),
+                "title": order.title, "status": order.status.value,
+                "assignee": order.assignee, "assignee_id": order.assignee_id,
+                "due_at": due.isoformat(),
+                "hours_overdue": round((now - due).total_seconds() / 3600, 1),
+                "report_title": parent.title, "location_label": parent.location_label,
+            })
+    overdue_work_orders.sort(key=lambda item: item["hours_overdue"], reverse=True)
+    status_counts = {status.value: sum(report.status == status for report in reports)
+                     for status in ReportStatus}
+    return {
+        "generated_at": now.isoformat(),
+        "stale_after_hours": stale_after_hours,
+        "active_reports": sum(report.status in active_report_statuses for report in reports),
+        "stale_active_reports": len(stale_reports),
+        "overdue_active_work_orders": len(overdue_work_orders),
+        "report_status_counts": status_counts,
+        "stale_reports": stale_reports,
+        "overdue_work_orders": overdue_work_orders,
+        "notice": "These are queue-attention signals based on last-updated and due timestamps. They are not contractual SLA breaches, root-cause findings or staff performance ratings.",
+    }
 
 
 @app.get("/api/notifications")
