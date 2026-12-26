@@ -122,6 +122,7 @@ class WorkOrder(BaseModel):
 class VerificationSubmission(BaseModel):
     evidence_kind: Literal["on_site_inspection", "photo_reference", "document_reference", "reporter_follow_up"]
     evidence_details: str = Field(min_length=20, max_length=2000)
+    evidence_ids: list[UUID] = Field(default_factory=list, max_length=10)
 
 
 
