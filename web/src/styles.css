@@ -5,7 +5,7 @@
 .lead-card{border-bottom:1px solid #e0ded6}.lead-card .related{border-bottom:0}.lead-actions{display:flex;gap:8px;padding:0 0 10px 27px}.lead-actions button,.review-buttons button{border:1px solid #d6d4cc;background:transparent;padding:6px 8px;font:9px 'DM Mono';color:#72756a;cursor:pointer}.lead-actions button:hover,.review-buttons button:hover{background:#e8e6de}.review-form{padding:13px;margin:12px 0;background:#eeece4;border:1px solid #d6d4cc}.review-form label{display:flex;flex-direction:column;gap:7px;font:9px 'DM Mono';color:#85867c;margin:10px 0}.review-form textarea{width:100%;border:1px solid #d6d4cc;background:#f8f7f2;padding:9px;font:11px 'DM Sans';color:#292b25;resize:vertical}.review-buttons{display:flex;justify-content:flex-end;gap:8px}.review-buttons .primary{background:#282a24;color:#f5f3ec}
 
 
-/* RELAY field register: operational information, not an AI-themed dashboard. */
+/* RELAY field register: operational information first. */
 .rail-index{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:8px;color:#85877b;font:8px 'DM Mono';letter-spacing:1px}.rail-index b{font:500 15px Manrope;color:#e4e3d8}.rail-index i{display:block;width:1px;height:54px;background:#6c705e}
 .signal-text{font-size:15px!important;line-height:1.3!important}
 .operations-strip{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.85fr);gap:0;margin:-13px 0 30px;border:1px solid #d6d4cc;background:#eeece5}
