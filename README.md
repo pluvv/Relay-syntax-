@@ -16,7 +16,10 @@ This is an active hackathon prototype. The repository currently contains:
 
 - FastAPI backend with SQLite local persistence.
 - Report intake, listing, detail, status transitions, and audit history.
-- A transparent lexical similarity baseline for related-report suggestions.\n- SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.\n- Human-reviewed relationship decisions with required rationale; original reports remain separate.\n- An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
+- A transparent lexical similarity baseline for related-report suggestions.
+- SENTINEL v0 investigation briefs with explicit evidence signals, limitations, and non-probabilistic scoring.
+- Human-reviewed relationship decisions with required rationale; original reports remain separate.
+- An evidence-gated verification API that prevents the generic status route from marking work verified without a structured evidence note.
 - React + TypeScript operations interface with report intake and review.
 - Product, architecture, security, and staged roadmap documents.
 
@@ -84,7 +87,8 @@ Open the local URL printed by Vite (normally http://localhost:5173). The UI uses
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Product brief](docs/PRODUCT.md)
-- [Security baseline](docs/SECURITY.md)\n- [SENTINEL investigation protocol](docs/SENTINEL.md)
+- [Security baseline](docs/SECURITY.md)
+- [SENTINEL investigation protocol](docs/SENTINEL.md)
 - [Roadmap](docs/ROADMAP.md)
 - [API setup](backend/README.md)
 
