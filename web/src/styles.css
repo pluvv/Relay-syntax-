@@ -171,3 +171,22 @@
 
 .reassign-control{display:flex;align-items:center;gap:10px;margin:8px 0 10px;font-size:9px;letter-spacing:.08em;color:var(--muted)}
 .reassign-control select{max-width:230px;min-width:150px;padding:6px 8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:11px;letter-spacing:0}
+
+
+/* Operational attention signals: compact, restrained and actionable. */
+.attention-strip{margin:18px 0 20px;padding:15px 17px;border:1px solid var(--line,#d8d5ca);background:rgba(255,255,255,.34)}
+.attention-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.attention-top>small,.attention-note{color:var(--muted,#77766f);font-size:10px;letter-spacing:.04em}
+.attention-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:13px 0}
+.attention-counts>div{display:flex;align-items:baseline;gap:9px;padding:9px 11px;background:rgba(80,84,62,.06)}
+.attention-counts b{font-size:24px;font-weight:550;font-variant-numeric:tabular-nums}
+.attention-counts small{font-size:9px;letter-spacing:.08em;color:var(--muted,#77766f)}
+.attention-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.attention-lists>div{display:flex;flex-direction:column;gap:7px;min-width:0}
+.attention-lists>div>b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.attention-lists button{display:flex;flex-direction:column;gap:3px;text-align:left;border:0;border-top:1px solid var(--line,#d8d5ca);padding:8px 0 2px;background:transparent;color:inherit;cursor:pointer;min-width:0}
+.attention-lists button span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attention-lists button small{font-size:10px;color:var(--muted,#77766f)}
+.attention-lists button:hover span{text-decoration:underline;text-underline-offset:3px}
+.attention-note{display:block;margin-top:12px;line-height:1.5}
+@media(max-width:700px){.attention-lists{grid-template-columns:1fr}.attention-counts{gap:7px}.attention-counts>div{padding:8px}.attention-counts small{font-size:8px}}
