@@ -125,6 +125,18 @@ function OperationsDesk() {
   const dateStamp = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase()
   const counts = { open: reports.filter(r => !['verified','rejected'].includes(r.status)).length, review: reports.filter(r => ['received','under_review'].includes(r.status)).length, verify: reports.filter(r => r.status === 'awaiting_verification').length }
 
+  async function reassignWorkOrder(order: WorkOrder, staffId: string) {
+    try {
+      const response = await apiFetch('/api/work-orders/' + order.id, {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({assignee_id:staffId || null})})
+      if (!response.ok) { const body=await response.json().catch(()=>({})); throw new Error(body.detail || 'Assignment could not be updated.') }
+      const updated = await response.json()
+      setWorkOrders(current=>current.map(item=>item.id===updated.id?updated:item))
+      const [queue,inbox] = await Promise.all([apiFetch('/api/work-orders').then(r=>r.ok?r.json():[]),apiFetch('/api/notifications').then(r=>r.ok?r.json():null)])
+      setQueueOrders(Array.isArray(queue)?queue:[])
+      setNotifications(Array.isArray(inbox?.items)?inbox.items:[])
+    } catch (err) { setError(err instanceof Error ? err.message : 'Assignment update failed') }
+  }
+
   async function markNotificationRead(item: StaffNotification) {
     try {
       const response = await apiFetch('/api/notifications/' + item.id + '/read', {method:'PATCH'})
@@ -341,7 +353,7 @@ function OperationsDesk() {
               {selected.id.startsWith("demo-") ? <p className="muted">Connect the API to create and track accountable work.</p> : <>
                 {workOrders.length ? workOrders.map(order => <div className="work-order" key={order.id}>
                   <div className="work-order-top"><b>{order.title}</b><span className={"status work-status-"+order.status}>{label(order.status)}</span></div>
-                  <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>
+                  <p>{order.description}</p><div className="work-order-meta"><span>OWNER / {order.assignee || "UNASSIGNED"}</span><span>DUE / {order.due_at ? time(order.due_at) : "NOT SET"}</span></div>{['operator','coordinator','admin'].includes(staffRole) && <label className="reassign-control">REASSIGN TO<select aria-label={'Reassign '+order.title} value={order.assignee_id || ''} onChange={e=>reassignWorkOrder(order,e.target.value)}><option value="">Unassigned</option>{staffMembers.filter(member=>member.assignable).map(member=><option key={member.staff_id} value={member.staff_id}>{member.actor}</option>)}</select></label>}
                   {["open","in_progress"].includes(order.status) && <button type="button" className="work-action" onClick={() => moveWorkOrder(order)}>{order.status === "open" ? "Accept and start →" : "Mark work complete →"}</button>}{order.status === "in_progress" && <button type="button" className="work-action" onClick={() => moveWorkOrder(order,"blocked")}>Mark blocked</button>}{["open","in_progress","blocked"].includes(order.status) && <button type="button" className="work-action muted-action" onClick={() => moveWorkOrder(order,"cancelled")}>Cancel</button>}
                 </div>) : <p className="muted">No work orders have been raised against this report.</p>}
                 {!["verified","rejected"].includes(selected.status) && <form className="work-order-form" onSubmit={createWorkOrder}>
