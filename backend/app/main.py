@@ -1,17 +1,21 @@
 from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from .domain import Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate, ReportStatus, validate_transition
+from .domain import (
+    Report, ReportCreate, StatusChange, VerificationSubmission, RelationshipReviewCreate,
+    ReportStatus, validate_transition, WorkOrder, WorkOrderCreate, WorkOrderUpdate,
+    WorkOrderStatusChange, validate_work_order_transition,
+)
 from .matching import suggest_related
 from .sentinel import investigate
 from .store import Store
 
-app = FastAPI(title="RELAY API", version="0.2.0", description="Evidence-led operational reporting prototype")
+app = FastAPI(title="RELAY API", version="0.3.0", description="Evidence-led operational reporting prototype")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type"],
 )
 store = Store()
@@ -83,6 +87,53 @@ def get_audit(report_id: UUID):
     if store.get_report(report_id) is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return store.audit_for(report_id)
+
+
+@app.post("/api/reports/{report_id}/work-orders", response_model=WorkOrder, status_code=201)
+def create_work_order(report_id: UUID, payload: WorkOrderCreate):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.create_work_order(report_id, payload)
+
+
+@app.get("/api/reports/{report_id}/work-orders", response_model=list[WorkOrder])
+def report_work_orders(report_id: UUID):
+    if store.get_report(report_id) is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return store.list_work_orders(report_id)
+
+
+@app.get("/api/work-orders", response_model=list[WorkOrder])
+def list_work_orders():
+    return store.list_work_orders()
+
+
+@app.get("/api/work-orders/{order_id}", response_model=WorkOrder)
+def get_work_order(order_id: UUID):
+    order = store.get_work_order(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    return order
+
+
+@app.patch("/api/work-orders/{order_id}", response_model=WorkOrder)
+def update_work_order(order_id: UUID, payload: WorkOrderUpdate):
+    order = store.get_work_order(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    return store.update_work_order(order, payload)
+
+
+@app.post("/api/work-orders/{order_id}/status", response_model=WorkOrder)
+def change_work_order_status(order_id: UUID, payload: WorkOrderStatusChange):
+    order = store.get_work_order(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    try:
+        validate_work_order_transition(order.status, payload.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return store.change_work_order_status(order, payload.status, payload.note)
 
 
 @app.post("/api/reports/{report_id}/verify", response_model=Report)
