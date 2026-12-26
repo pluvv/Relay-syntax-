@@ -475,7 +475,36 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
   const [command, setCommand] = useState('')
   const [reply, setReply] = useState('')
   const [lastCommand, setLastCommand] = useState('')
-  useEffect(() => { if (!menuOpen) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [menuOpen])
+  useEffect(() => {
+    if (!menuOpen) return
+    const menu = document.getElementById('command-menu')
+    const focusable = () => menu?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')
+    focusable()?.[0]?.focus()
+    const handleKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMenuOpen(false)
+      }
+      if (event.key === 'Tab') {
+        const items = Array.from(focusable() ?? [])
+        if (!items.length) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeys)
+    return () => {
+      window.removeEventListener('keydown', handleKeys)
+      document.querySelector<HTMLButtonElement>('.command-menu-trigger')?.focus()
+    }
+  }, [menuOpen])
   return <main className="command-centre">
     <header className="command-header"><a className="command-brand" href="/">RELAY<span>.</span></a><div className="command-header-meta"><span>REAL-WORLD INTELLIGENCE NETWORK</span><span><i/> LOCAL INTERFACE / READY</span></div><button className={`command-menu-trigger ${menuOpen?'is-open':''}`} type="button" aria-expanded={menuOpen} aria-controls="command-menu" onClick={()=>setMenuOpen(v=>!v)}><span>EXPLORE</span><b>{menuOpen ? '×' : '+'}</b></button></header>
     {menuOpen && <><button className="menu-scrim" aria-label="Close navigation menu" onClick={()=>setMenuOpen(false)}/><nav className="command-menu" id="command-menu" role="dialog" aria-modal="true" aria-label="RELAY sections">
@@ -518,8 +547,8 @@ function CommandCentre({ onOpenOperations }: { onOpenOperations: (section?: stri
           }, 450)
         }, 350)
       }}>
-        <label htmlFor="relay-command">COMMAND CONSOLE <span>TEXT ROUTING / VOICE OFFLINE</span></label>
-        <div className="command-console-row"><input id="relay-command" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open cases”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
+        <label htmlFor="relay-command">COMMAND CONSOLE <span>TEXT ROUTING / VOICE OFFLINE</span></label><span className="command-hint" id="relay-command-hint">A navigation shortcut · Try a destination or operational module.</span>
+        <div className="command-console-row"><input id="relay-command" maxLength={180} autoComplete="off" aria-describedby="relay-command-hint" value={command} onChange={event=>setCommand(event.target.value)} placeholder="Try “show me the map” or “open cases”" disabled={mode !== 'standby'} /><button type="submit" disabled={!command.trim() || mode !== 'standby'} aria-label="Send command">↗</button></div>
         {reply && <div className="command-response" aria-live="polite"><span>{lastCommand ? 'YOU / ' + lastCommand : 'RELAY / CONSOLE'}</span><p>{reply}</p></div>}
       </form><button className="command-enter" onClick={()=>onOpenOperations("cases")}>ENTER OPERATIONS <span>↗</span></button><div className="command-principle"><span>01 / OPERATING PRINCIPLE</span><b>Signals are not proof.<br/>People remain in control.</b></div></section>
       <RelayPresence mode={mode}/>
