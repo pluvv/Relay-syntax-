@@ -22,3 +22,6 @@ storage/
 .idea/
 .DS_Store
 Thumbs.db
+
+relay-private-evidence/
+backend/relay-private-evidence/
